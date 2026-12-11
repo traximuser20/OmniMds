@@ -504,9 +504,13 @@ attached files/tools or start with less context`. Not an OmniRoute `Freebuff`/`k
   actual model context**. `CLAUDE_CODE_MAX_OUTPUT_TOKENS`, `MAX_THINKING_TOKENS` don't shrink injected prompt.
 - **`--disable-slash-commands`** saves ~411k (removes skills); **`--strict-mcp-config --mcp-config
   '{"mcpServers":{}}'`** saves ~56k (removes MCP); **`--bare`** skips hooks; **`--setting-sources ""`** removes
-  user/project/local + env needs restoring. **`disableSlashCommands`** setting key exists; no per-skill disable found;
-  need per-session `claude --disable-slash-commands`, or trim `~/.claude/skills`, `enabledPlugins`, MCP servers
-  with user approval; my saved settings backups; no unrequested deletions.
+  user/project/local + env needs restoring. **`disableSlashCommands`** setting key exists; no *per-skill* disable found; **per-plugin trim works.**
+  Reversible snapshot test `baseline_full in=519683`, `trim_big in=84743`, `trim_small in=309007`, restored **62**;
+  `trim_big` disabled measured contributors `data-engineering` (**incl `astronomer-data`**), `huggingface-skills`,
+  `vercel`, `expo`, `postman`, `figma`, `cloudflare`, `stripe`, `slack`, `atlassian`, `sentry`, `superpowers`,
+  `mattpocock-skills`, `plugin-dev`, `atomic-agents`; actual check passes; **nothing permanently deleted**;
+  `setting-sources`, `plugin disable`, `plugin list`, `plugins`, `commands_changed`, `skills`, `slash_commands`;
+  backups `settings.json.bak-context-thrash`, `/tmp/opencode/enabledPlugins.snap.json`; re-enable easily.
 - **`--disable-slash-commands + no-mcp + window`** reliable in tests; `claude-light`-style + `claude-omniroute-light`
   wrapper implemented at `~/.local/bin/claude-omniroute-light`, `~/.claude/omniroute-only-mcp.json` (mode 600;
   `mcpServers.omniroute` `type=http`, `http://127.0.0.1:20128/api/mcp/stream`, Bearer read from
@@ -515,6 +519,12 @@ attached files/tools or start with less context`. Not an OmniRoute `Freebuff`/`k
   --mcp-config ~/.claude/omniroute-only-mcp.json`. Verified `omniroute` MCP `omniroute_get_health`, version
   `3.8.55`, `resilient-failover` step 2 `aihorde/koboldcpp/Llama-3.2-3B-Instruct`. Skills disabled in light mode;
   **OmniRoute skill itself would need `--disable-slash-commands` removed, which re-adds pressure**.
+
+**`claude-omniroute-lean`** at `~/.local/bin`, selective middle path: snapshot `enabledPlugins` + restore
+  byte-identical on exit (`trap`); disable only `trim_big` contributors; **keep all skills, OmniRoute, MCP servers,
+  slash commands**; `CLAUDE_CODE_AUTO_COMPACT_WINDOW=1M`; no other session runs assumed. Verified actual check +
+  `omniroute`, `omni-auth`, `cli-mcp`, `ponytail` still listed + OmniRoute `3.8.55`, step 2; `enabledPlugins` **62**
+  restored. Concurrent Claude sessions would see trimmed settings while `claude-omniroute-lean` runs.
 - **Model choice helps actual context**: `antigravity/gemini-3.1-flash-lite` verified full session + window + check;
   `github/gpt-4.1` has 128k actual; `resilient-failover` `x-omniroute-context-window` 256k + `stacked`;
   `openrouter/openrouter/auto` in Claude Code can map `openrouter/openrouter/auto → openrouter/auto`, cooldown;

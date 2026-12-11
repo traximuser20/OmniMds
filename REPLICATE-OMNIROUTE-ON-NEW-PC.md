@@ -466,6 +466,14 @@ trim skills/plugins/MCP with approval, read/chunk smaller, shorter session, no h
 = `~/.local/bin`, `CLAUDE_CODE_AUTO_COMPACT_WINDOW=1M`, `--disable-slash-commands`, `--strict-mcp-config`, `omniroute`
 only (`~/.claude/omniroute-only-mcp.json`, mode 600; secret not printed); verified `omniroute_get_health`, version
 `3.8.55`, combo step2. **`antigravity/gemini-3.1-flash-lite`** verified full session. Trivial `say ok` alone insufficient.
+**`claude-omniroute-lean`** = recommended middle path; `~/.local/bin`; snapshot `enabledPlugins`, restore byte-identical
+on `EXIT`, disable measured `trim_big` contributors **only**: `data-engineering`, `huggingface-skills`, `vercel`, `expo`,
+`postman`, `figma`, `cloudflare`, `stripe`, `slack`, `atlassian`, `sentry`, `superpowers`, `mattpocock-skills`,
+`plugin-dev`, `atomic-agents`; **keep skills + OmniRoute + MCP + slash**; `CLAUDE_CODE_AUTO_COMPACT_WINDOW=1M`. Verified
+my check + `omniroute`, `omni-auth`, `cli-mcp`, `ponytail`. Measured `baseline_full in=519683`, `trim_big in=84743`,
+`trim_small in=309007`, restored **62**. `astronomer-data` (provided by `data-engineering`); `superpowers` 30 +
+`mattpocock-skills` 38 + `data-engineering` 35 etc. **Concurrent sessions would see trimmed settings while running;
+nothing permanently deleted; re-enable easily.**
 
 ### 7c. Codex CLI — `~/.codex/config.toml` (back up; verify TOML)
 ```toml
