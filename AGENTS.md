@@ -76,7 +76,7 @@ Active connections (16): `codex` (oauth), `gemini` (apikey), `ollama-cloud` (api
   account, not the picker filter.
 - Config-level fix (done, persists in DB): default model + combo entry use `github/gpt-4.1`; pricing set to $0.
 
-Unavailable/unusable: `freebuff` (`This version of Freebuff is out of date` + cooldown), `chutes` (`[402]` no usage credits), `zed-hosted` (no models); `kiro`/`codex`/`ollama-cloud`/`opencode-zen` connected but inference-blocked (quota/paywall — see Resilient combo). Retired integrations (triggers in DB): `felo-web`, `qwen-web`, `chatgpt-web`/`cgpt-web`, `microsoft-designer-web`.
+Unavailable/unusable: `freebuff` (**`[410] version check not fixed`** + `rate_limited_until`; see Freebuff section), `chutes` (`[402]` no usage credits), `zed-hosted` (no models); `kiro`/`codex`/`ollama-cloud`/`opencode-zen` connected but inference-blocked (quota/paywall — see Resilient combo). Retired integrations (triggers in DB): `felo-web`, `qwen-web`, `chatgpt-web`/`cgpt-web`, `microsoft-designer-web`.
 
 ### Freebuff — investigated + reverted 2026-12-11, still blocked on provider version check
 

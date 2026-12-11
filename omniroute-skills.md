@@ -78,7 +78,11 @@ Update: `PUT /api/combos/<id>` `{"name":"resilient-failover","strategy":"priorit
 **Connected but inference-blocked today:** `codex` (quota ~21 h), `kiro` (quota ~23 m; `tos: avoid`, reset after checking `retry_after`),
 `ollama-cloud` (connected, full catalog, needs provider credits; `importFreeModelsOnly=true`), `opencode-zen`
 (`importFreeModelsOnly=true`; `[403] Model access is disabled`, `[402]` needs balance; free ids `*-free`,`big-pickle` cooling down),
-`freebuff` (`version out of date` + cooldown), `chutes` (`[402]` no credits), `zed-hosted` (no live models).
+`freebuff` (**`[410] This version of Freebuff is out of date`**; not fixable from OmniRoute — check server
+`x-freebuff-client-version`/minimum; connection `rate_limited_until`; `POST /api/resilience/reset`; `reset after 24h`;
+local Freebuff CLI `0.2.38` + OmniRoute re-login; `x-freebuff-client-version`, `CODEBUFF_CLI_VERSION`, model/agent ids,
+headers + source + compiled tested + **reverted**; use Freebuff CLI / Freebuff Desktop; see AGENTS Freebuff),
+`chutes` (`[402]` no credits), `zed-hosted` (no live models).
 Removed bad stale ids: `agy/claude-sonnet-4.6`, `antigravity/claude-opus-4.6-thinking`, `aihorde/koboldcpp/Angelic_Eclipse-12B`, `aihorde/koboldcpp/gemma-4-12B-it`,
 `opencode-zen/qwen3.5-plus`, `kiro/auto`, `codex/gpt-5.6-terra`, `freebuff/deepseek/deepseek-v4-flash`, `ollama-cloud/gpt-oss:20b`.
 Re-scan: `omniroute resilience reset --provider <p> --all-cooldowns` + test `provider/model`.
