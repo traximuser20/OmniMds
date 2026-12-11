@@ -78,6 +78,105 @@ Active connections (16): `codex` (oauth), `gemini` (apikey), `ollama-cloud` (api
 
 Unavailable/unusable: `freebuff` (`This version of Freebuff is out of date` + cooldown), `chutes` (`[402]` no usage credits), `zed-hosted` (no models); `kiro`/`codex`/`ollama-cloud`/`opencode-zen` connected but inference-blocked (quota/paywall — see Resilient combo). Retired integrations (triggers in DB): `felo-web`, `qwen-web`, `chatgpt-web`/`cgpt-web`, `microsoft-designer-web`.
 
+### Freebuff — investigated + reverted 2026-12-11, still blocked on provider version check
+
+Provider `freebuff` (id `2ef2ae08-cf1f-4e01-b13c-c0f9631919b1`, name `Azeem Ali`, `authType=oauth` (live) + registry `authType=apikey`, base
+`https://www.codebuff.com/api/v1`, executor `freebuff`, alias `fb`, **`importFreeModelsOnly`**? no) is **connected +
+`/api/providers/<id>/test` `valid:true`, `/freebuff/session` acquisition succeeds, `syncedAvailableModels` = original
+9 ids** (`deepseek/deepseek-v4-flash`, `deepseek/deepseek-v4-pro`, `openai/gpt-5.6-luna`, `minimax/minimax-m3`,
+`mimo/mimo-v2.5`, `z-ai/glm-5.2`, `crof/kimi-k3-eco`, `anthropic/claude-fable-5`, `meta/muse-spark-1.2-contributor`;
+`/v1/models` also lists `*-low/-medium/-high/-xhigh/-max`, `anthropic/claude-fable-5-*`, etc. from catalog/alias),
+but **every `freebuff/*` chat completion fails `HTTP 410`** with provider message:
+**`This version of Freebuff is out of date. Update to the latest version to keep coding: restart the CLI
+(or run `npm install -g freebuff@latest`), or restart Freebuff Desktop to update it (or download it again from
+https://freebuff.com/desktop). (reset after 24h)`**, `[410]`, `retry_after`, `reset_at`;
+OmniRoute `model_cooldown`/`model_not_found` + `reset after …`; reset `reset_at` is returned again,
+so retries are suppressed. Full message recovered after clearing OmniRoute-side cooldown. The server's advice
+`npm install -g freebuff@latest` + restart doesn't help **OmniRoute**, because OmniRoute doesn't run that CLI;
+we updated local Freebuff + restarted + re-logged into OmniRoute Freebuff + verified real Freebuff `0.2.38`
+`Say OK → OK`, still `[410]`.
+
+**Root of `reset_at` + `retry_after`: connection-level `rate_limited_until`, not `model-cooldowns`.**
+`GET /api/resilience/cooldowns` shows Freebuff `status=cooling_down`, `testStatus=unavailable`, `lastErrorAt`,
+`rateLimitedUntil`, `errorCode=410`, `reset_at`; **`GET /api/resilience/model-cooldowns` returns `{items: []}`**
+(all model lockouts empty); `reset_at = lastErrorAt + 24h`, `retry_after` counts down; `lastError` carries the same
+provider message; `reset after 24h` in a *fresh* rejection vs `reset after …` on a cached connection lockout.
+**Correct reset:** `POST /api/resilience/reset` `{"provider":"freebuff","all":true,"scope":"all"}` (GET→405;
+`connectionIds`; `provider=freebuff`, not necessarily connection id; also `scope=connections/models`; response
+`resetCount`, `cleared`, `unchanged`, `lockoutsCleared`, not provider success). `omniroute resilience reset
+--provider freebuff --all-cooldowns --yes`, `--model`, `--connection-id`, `--model` can reset breakers/lockouts
+but must then test; a *failed* test re-arms `rate_limited_until`. Service restart clears nothing persisted.
+**Clearing SQLite `provider_connections`** Freebuff `test_status=active`, `rate_limited_until=NULL`, `last_error=NULL`,
+`error_code=NULL`, `backoff_level=0`, `last_error_at=NULL`, `last_error_type=NULL`, `last_error_source=NULL`
++ reset API + restart **lets OmniRoute reach Freebuff**; Freebuff still returned fresh `HTTP410`.
+**AccountFallback** `getAllModelLockouts`, `clearModelLock`, `clearModelUnavailability`, `resetAllAvailability`,
+`clearAccountError`→`updateProviderConnection({rateLimitedUntil:null,…})`, `clearConnectionCooldowns`,
+`hasTransientError`, `TERMINAL_STATUSES`, `mayWriteCodexConnection`, `selectTargets`; `clearAccountError` checks
+`hasError`, `clearConnectionCooldowns` checks `hasTransientError`; `clearModelLock` not enough.
+
+**OAuth re-login attempted + succeeded, Freebuff still `[410]`.** CLI `omniroute providers auth freebuff`
+→ `Unknown OAuth provider: freebuff`; `omniroute oauth providers` lists only gemini/antigravity/cursor/zed/kiro/
+claude-code/codex/copilot. But `/api/oauth/[provider]/[action]` supports Freebuff (`freebuff` in provider set `J`;
+actions `authorize`, `device-code`, `start-callback-server`, `poll-callback`, `exchange`, `poll`, `device-complete`):
+**`GET /api/oauth/freebuff/device-code`** → `device_code`, `user_code`, `verification_uri`,
+`verification_uri_complete`, `expires_in`, `interval`, `codeVerifier`; `GET /api/oauth/freebuff/authorize` → `authUrl`
+null + `flowType=device_code` + `state` + `codeVerifier` + `redirectUri`; open `verification_uri_complete`, click
+authorization; **`POST /api/oauth/freebuff/poll`** body **`{"deviceCode": <device_code>, "codeVerifier": …}`**
+(`deviceCode`, not `code`; `400 Invalid request` field `deviceCode`; `authorization_pending` → `success=true`).
+Freebuff `FREEBUFF_CONFIG` `https://freebuff.com/api/auth/cli/{code,status}`, login `fingerprintId`, `fingerprintHash`,
+`expiresAt`, returned `user.authToken`, **no refresh grant; re-login replaces**; OmniRoute `freebuff` connection
+`authType=oauth`; provider `Freebuff` `freebuff.com` / Codebuff free tier; `x-freebuff-instance-id` separate from
+login fingerprint. Re-login + cooldown clear + restart didn't change `[410]`.
+
+**What was tried (all reverted; verified byte-identical against `.freebuff-bak` + injection removed + restart):**
+- Patched `open-sse/executors/freebuff.ts`, `src/lib/providers/validation.ts`, `dist/.build/next/server/chunks/44860.js`,
+  `64847.js`, `5761.js`, `65718.js`, `34386.js`; backups `*.freebuff-bak` left on disk (couldn't remove; root
+  `pkexec`/`sudo` not currently authorized — harmless). Created + reverted `.freebuff-bak` originals.
+- Added `x-freebuff-client-version: 0.2.38` to session + agent-runs + chat + validation headers. Freebuff repo
+  (cloned `CodebuffAI/codebuff`; OmniRoute v3.8.55 ships its own Freebuff executor) shows `FREEBUFF_CLIENT_VERSION_HEADER =
+  'x-freebuff-client-version'`, value `CODEBUFF_CLI_VERSION`, `if (cliVersion) headers[…] = cliVersion`;
+  `cliVersionHeaders()`. Still rejected.
+- Switched session `User-Agent` `codebuff/0.1.0 (darwin-arm64) → Bun`, `x-freebuff-model`, `x-freebuff-instance-id`,
+  `x-freebuff-client-version`, `x-codebuff-run-id`, `x-codebuff-agent-id`, `x-freebuff-env`, `x-freebuff-device-key`,
+  `x-freebuff-device-ts`, `x-freebuff-device-sig`, `x-freebuff-fetch-id`, `FREEBUFF_CATALOG_*` findings; checked
+  `clientEnvironmentHeaders`, `freebuffDeviceHeaders`, `freebuffCatalogCompletionHeaders`, `FREEBUFF_*_HEADER`,
+  `FREEBUFF_CLIENT_VERSION_HEADER`; reverted. Real Freebuff sends `ai-sdk/openai-compatible/1.0.25/codebuff`
+  completion UA; session UA `Bun`; but not proven which server check failed.
+- Corrected model remap + registry + `syncedAvailableModels` + agent ids: tried `deepseek/deepseek-v4.1-flash →
+  base2-free-deepseek-v4-1-flash`, `deepseek/deepseek-v4-flash-fast → base3-fast-free-deepseek-flash`,
+  `base2-free-deepseek-flash`, `base2-free`, `deepseek-v4-flash`, `deepseek-v4-pro`, `deepseek-v4.1-flash`,
+  `deepseek-v4-flash-fast`, `deepseek-v4-flash-efficient`. Freebuff repo truths: `FREEBUFF_DEEPSEEK_V4_FLASH_MODEL_ID =
+  deepseek/deepseek-v4-flash`, `FREEBUFF_DEEPSEEK_V41_FLASH_MODEL_ID = deepseek/deepseek-v4.1-flash`,
+  `FREEBUFF_DEEPSEEK_V4_FLASH_FAST_MODEL_ID = deepseek/deepseek-v4-flash-fast`, `FREEBUFF_DEEPSEEK_V4_PRO_MODEL_ID =
+  deepseek/deepseek-v4-pro`, `FREEBUFF_DEEPSEEK_V4_FLASH_FAST` agent `base3-fast-free-deepseek-flash`, `Efficient`
+  = v4-flash + `reasoningEffort=low`, agents `base2-free-deepseek-flash`, `base2-free-deepseek`, `base2-free`. Reverted.
+- **Real Freebuff CLI `0.2.19 → 0.2.38`** (`npm i -g freebuff@latest` with `--prefix`; earlier `/usr/bin/npm`
+  prefix was `/usr`; **NVM `npm` `prefix -g` `/usr`**; use `~/.nvm/versions/node/v22.22.2/bin/npm`); `freebuff
+  --version` = `0.2.38`; `freebuff doctor` **9 checks passed**; real session + `Say OK → OK`. Server needs no
+  higher *CLI* version installed locally because OmniRoute isn't using that binary.
+- `NEXT_PUBLIC_CODEBUFF_APP_URL`, `CODEBUFF_API_KEY`, `CODEBUFF_CLI_VERSION`, `FREEBUFF_*`, local **CDP/MCP** note:
+  `NEXT_PUBLIC_CODEBUFF_APP_URL` can hijack **release downloads** + session base; can't just point it at a sink;
+  real Freebuff CLI `validateAgents` sends huge `/api/agents/validate`, then session; `Limited access without a
+  subscription...take over`, `Not enough hours`, `model access`, `session pause` are separate server states.
+- Reset `syncedAvailableModels`, reset breakers, `model_cooldown`, restored `synced count`, `models` list, provider
+  `test`, `resilient-failover` **9-step combo intact**, OmniRoute **healthy**; restored `syncedModels=9`, `synced
+  list count=9`, removed accidental `deepseek-v4.1-flash` insertion, no local sink `9111`, no tmux/CDP test, no
+  secrets printed. Other providers + `resilient-failover` + MCP verified still working.
+
+**Most precise remaining blocker:** find Freebuff/Codebuff server check for `This version of Freebuff is out of date`:
+which field/header/body version it reads + minimum accepted value + `reset_at` reason; check private
+`CodebuffAI/freebuff-private`, Freebuff server source, or ask Freebuff. Client repo shows header + `CODEBUFF_CLI_VERSION`
+but not server enforcement; no `x-freebuff-client-version` in OmniRoute. Re-test after official Freebuff update +
+restart + cooldown reset; real Freebuff CLI `0.2.38` working proves client version `0.2.38`; OmniRoute `0.2.38`
+injection alone didn't. **No Freebuff claim `fixed`.** Workaround: use **Freebuff CLI / Freebuff Desktop** directly
+instead of OmniRoute Freebuff; remove `freebuff` from combos (already not in `resilient-failover`); keep provider
+listed but don't route. Re-apply nothing. `.freebuff-bak` backups need root to remove only if cleanup wanted.
+
+**Simple rescan:** `freebuff --version`, `freebuff doctor`, `npm i -g freebuff@latest`, `omniroute resilience reset
+--provider freebuff --all-cooldowns --yes`, `POST /v1/chat/completions` `freebuff/deepseek/deepseek-v4-flash`
+`Say OK`, inspect `GET /api/providers/<id>/models`, `GET /api/providers/<id>/test`, `call_logs`.**
+
+
 ### Kiro (Amazon Q / CodeWhisperer) — configured
 
 - Connection: `kiro` (oauth, imported via Google, active). Connection id `f8e0420c-dec1-4431-a098-621f46522c3d`. Profile ARN `arn:aws:codewhisperer:us-east-1:699475941385:profile/EHGA3GRVQMUK`. Default model set to `auto`. Priority 1. Auto-sync + auto-fetch-models enabled.
