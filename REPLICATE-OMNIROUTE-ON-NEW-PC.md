@@ -426,13 +426,15 @@ or Claude Code tries unsupported models and 400s):
     "ANTHROPIC_SMALL_FAST_MODEL": "resilient-failover",
     "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY": "1",
     "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "16384",
-    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "200000",
+    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "1000000",
+    "CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT": "1",
     "MAX_THINKING_TOKENS": "8192",
     // recommended additions on slow MCPs
     "MCP_TIMEOUT": "120000", "MCP_TOOL_TIMEOUT": "120000", "MCP_CONNECT_TIMEOUT_MS": "60000",
     // `CLAUDE_CODE_SYNC_PLUGINS_MCP_TIMEOUT_MS`, `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`, `DISABLE_TELEMETRY`
   },
   "model": "resilient-failover",
+  "autoCompactWindow": 1000000,
   "modelPicker": {
     "replaceBuiltInOptions": false,
     "options": [{

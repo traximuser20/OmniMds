@@ -1,6 +1,6 @@
 {
  "saved_at": "2026-12-11",
- "note": "Rebuilt on 2026-12-10 + re-verified on 2026-12-11 + Freebuff audit on 2026-12-11; current verified state. Freebuff NOT in combo.",
+ "note": "Re-verified all OmniRoute docs + combo 2026-12-11; current verified 9-provider `resilient-failover`; Freebuff/telegram/discord/datadog/quota items separate.",
  "restorable_with": "PUT /api/combos/<id> with name/strategy/models(list of provider/model strings); verify GET.",
  "name": "resilient-failover",
  "strategy": "priority",
