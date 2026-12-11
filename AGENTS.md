@@ -474,7 +474,7 @@ attached files/tools or start with less context`. Not an OmniRoute `Freebuff`/`k
 **Measured on this machine (trivial `say ok`, home cwd, `CLAUDE_CODE_AUTO_COMPACT_WINDOW` tested, full `~/.claude`):**
 - `CLAUDE_CODE_AUTO_COMPACT_WINDOW` original `200000`; `autocompact` prints `effectiveWindow=183616`; `usage in`
   baseline varies run-to-run. Simple trivial sessions observed `in≈82148`, `in≈104809`, `in≈489364`, `in≈529540`;
-  my check failed when session injection high, succeeded when lower. 
+  my check failed when session injection high, succeeded when lower.
 - **Binary search (same session type, per-process flags, no config deletion):**
   - `A_full in=529540`
   - `B_noskills` `--disable-slash-commands` `in=118527` → **skills listing is the dominant injected component,
@@ -516,7 +516,7 @@ attached files/tools or start with less context`. Not an OmniRoute `Freebuff`/`k
   `3.8.55`, `resilient-failover` step 2 `aihorde/koboldcpp/Llama-3.2-3B-Instruct`. Skills disabled in light mode;
   **OmniRoute skill itself would need `--disable-slash-commands` removed, which re-adds pressure**.
 - **Model choice helps actual context**: `antigravity/gemini-3.1-flash-lite` verified full session + window + check;
-  `github/gpt-4.1` has 128k actual; `resilient-failover` `x-omniroute-context-window` 256k + `stacked`; 
+  `github/gpt-4.1` has 128k actual; `resilient-failover` `x-omniroute-context-window` 256k + `stacked`;
   `openrouter/openrouter/auto` in Claude Code can map `openrouter/openrouter/auto → openrouter/auto`, cooldown;
   `claude --model <id>` + `env.ANTHROPIC_MODEL` + top-level `model` must agree; choose OmniRoute model whose
   context + serving + injected budget match. `claude-omniroute-light --model antigravity/gemini-3.1-flash-lite`.
@@ -527,7 +527,7 @@ attached files/tools or start with less context`. Not an OmniRoute `Freebuff`/`k
   means compaction can't summarize; OmniRoute empty-turn recovery doesn't fix context pressure.
 
 **User-facing recovery right now**
-1. `/clear` current session; restart `claude`. 
+1. `/clear` current session; restart `claude`.
 2. Read files/tool outputs in **smaller chunks**; avoid `cat`-ing huge outputs; don't ask tools to dump >100k; chunk
    searches/grep; paste only needed sections; shorter session; no huge attachments.
 3. `claude --disable-slash-commands` (saves skills), `--strict-mcp-config --mcp-config '{"mcpServers":{}}'`

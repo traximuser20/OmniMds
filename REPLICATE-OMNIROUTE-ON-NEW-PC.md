@@ -491,7 +491,7 @@ Codex has built-in `mcp_servers` for other servers; `features.apps=false`. Verif
 `--dangerously-bypass-approvals-and-sandbox --skip-git-repo-check` for tool calls or Codex's own read-only sandbox cancels
 MCP; `codex exec` returns `CODEX_OK`-style output. Skills `~/.codex/skills`. Model `resilient-failover`, not stale `unc/…`.
 **ChatGPT Desktop app** ≠ OmniRoute; it's OpenAI's Electron wrapper; use `codex` CLI.
-**MCP tool printing**: `codex` prints tools; real call verify `omniroute get_health`. 
+**MCP tool printing**: `codex` prints tools; real call verify `omniroute get_health`.
 
 ### Other CLI clients (optional reference)
 `omniroute run claude|codex|aider|goose|opencode|qwen|gemini`; `omniroute launch claude`; `omniroute launch-codex`;
@@ -756,7 +756,7 @@ all 9 per-model `OK`; combo `OK`; `X-OmniRoute-Compression: stacked; source=defa
 8. **Model id accuracy**: `agy/claude-sonnet-4-6`≠routable (dot `4.6` wrong; combo `agy/claude-sonnet-4.6` stale);
    `antigravity/claude-*` absent; `kilocode/nvidia/…`, `kilocode/nemotron…`(wrong); `Angelic_Eclipse-12B` gone;
    `kiro/` vs `kr/`, `no-think/`, `openrouter/openrouter/auto`, `github/gpt-4.1` vs `github/claude-haiku-4.5`, etc.
-   Check **`GET /v1/models`, `GET /api/providers/<id>/models`, live test, error type** — don't trust old docs. 
+   Check **`GET /v1/models`, `GET /api/providers/<id>/models`, live test, error type** — don't trust old docs.
 9. **Provider-specific `importFreeModelsOnly`** filters paid models; toggling off reveals `[402]/[403]`, not guaranteed serving;
    restore. Ollama-cloud + opencode-zen reference restored. **Catalog listing ≠ routable live.**
 10. **Cooldowns + quota**: `retry_after`, `model_cooldown`, `reset_seconds`, `reset_at`, `backoffLevel`,
@@ -824,5 +824,5 @@ user profile; `pkill` patterns can kill own shell. **Don't copy accidental crede
   `@omniroute/opencode-plugin-v2`, `@omniroute/opencode-provider`, `bin`, `config`, `scripts`, `docs`, `README`, `LICENSE`;
   `src/lib/agentSkills/{catalog,generator,schemas,types,…}.ts`; `GET /api/agent-skills`; `getCatalog`, `filterCatalog`,
   `getSkillById`, `computeCoverage`, `API_SKILL_IDS`, `CLI_SKILL_IDS`, `CONFIG_SKILL_IDS`, `buildSkillMarkdown`;
-  `process.cwd()/skills`. 
+  `process.cwd()/skills`.
 - Combo CLI/HTTP shapes verified. Config paths above verified on reference. **Print real installed source before patching.**
