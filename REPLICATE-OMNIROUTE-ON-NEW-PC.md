@@ -451,8 +451,19 @@ or Claude Code tries unsupported models and 400s):
 overwrite**; `settings.local.json` also harness-managed. `~/.claude/mcp-needs-auth-cache.json`, `~/.claude/.credentials.json`
 (`mcpOAuth`, plus `ANTHROPIC_*`?) hold OAuth; permissions `allow`/`deny`. **No secrets in printed output.**
 **Diagnostic**: `claude --debug-file …`; **context pressure** — on heavily loaded machines baseline session injection can
-approach the model window; `claude` prints `Prompt is too long` + `reactive-compact` failure / `Autocompact is thrashing`;
-trim skills/plugins/MCP, or run `/clear`; trivial `say ok` to test startup; OmniRoute `stacked` compression helps server-side.
+approach/exceed the model window; `claude` prints `Prompt is too long` + `reactive-compact` failure / `Autocompact is
+thrashing`; `summarization produced empty response`. **Measured `A_full~529k`, `--disable-slash-commands~118k`
+(~411k skills listing; ~387 user skills + ~62 plugins; my 46 added), no-MCP~65k (~56k tool schemas; ~28 servers),
+minimal~1.4k; remaining~60k hooks/system/AGENTS/memory.** `CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000` + `autoCompactWindow`
+set + process env; **not sufficient alone**; actual per-model context clamps (`github/gpt-4.1` 128k; `resilient-failover`
+~256k; OmniRoute `stacked` helps server-side, not local injection); `github/gpt-4.1` `~348k > 128k`; process env overrides;
+`CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT=1`; `CLAUDE_CODE_MAX_OUTPUT_TOKENS`, `MAX_THINKING_TOKENS` don't
+help. **Recovery:** `/clear`, `claude --disable-slash-commands`, `--strict-mcp-config --mcp-config
+'{"mcpServers":{}}'`, `--bare`, `claude-omniroute-light`, `claude-omniroute-light --model antigravity/gemini-3.1-flash-lite`,
+trim skills/plugins/MCP with approval, read/chunk smaller, shorter session, no huge outputs. **`claude-omniroute-light`**
+= `~/.local/bin`, `CLAUDE_CODE_AUTO_COMPACT_WINDOW=1M`, `--disable-slash-commands`, `--strict-mcp-config`, `omniroute`
+only (`~/.claude/omniroute-only-mcp.json`, mode 600; secret not printed); verified `omniroute_get_health`, version
+`3.8.55`, combo step2. **`antigravity/gemini-3.1-flash-lite`** verified full session. Trivial `say ok` alone insufficient.
 
 ### 7c. Codex CLI — `~/.codex/config.toml` (back up; verify TOML)
 ```toml

@@ -462,6 +462,82 @@ Note: `omniroute skills` (CLI) is a **different** server-side runtime registry (
 `skillssh` + `marketplace`, `execute`, `enable`/`disable`, `install <file|url>`); it was **empty**; nothing was
 installed from its marketplace/skillssh without approval, and no bundled `skills/` ships in the npm package.
 
+## Claude Code context-thrashing diagnosis + fix (measured 2026-12-11)
+
+**Symptom** (Claude Code on OmniRoute `resilient-failover` + other OmniRoute models):
+`Autocompact is thrashing: the context refilled to the limit within 3 turns of the previous compact, 3 times in a row.
+A file being read or a tool output is likely too large for the context window. Try reading in smaller chunks, or use
+/clear to start fresh.` Related `Prompt is too long · automatic compaction failed: summarization produced empty response`;
+`Prompt is too long`; `reactive-compact` `Forked agent`; `A single-exchange conversation cannot be compacted; reduce
+attached files/tools or start with less context`. Not an OmniRoute `Freebuff`/`kiro`/`codex`/etc provider issue by itself.
+
+**Measured on this machine (trivial `say ok`, home cwd, `CLAUDE_CODE_AUTO_COMPACT_WINDOW` tested, full `~/.claude`):**
+- `CLAUDE_CODE_AUTO_COMPACT_WINDOW` original `200000`; `autocompact` prints `effectiveWindow=183616`; `usage in`
+  baseline varies run-to-run. Simple trivial sessions observed `in≈82148`, `in≈104809`, `in≈489364`, `in≈529540`;
+  my check failed when session injection high, succeeded when lower. 
+- **Binary search (same session type, per-process flags, no config deletion):**
+  - `A_full in=529540`
+  - `B_noskills` `--disable-slash-commands` `in=118527` → **skills listing is the dominant injected component,
+    ~411k tokens** (387 user skills in `~/.claude/skills` + ~62 `enabledPlugins`, incl. `superpowers` 30,
+    `mattpocock-skills` 38, `data-engineering` 35, `atomic-agents` 8, `plugin-dev` 7, **my added 46 `omni-*`/
+    `cli-*`/`ponytail` + custom `omniroute`**; ECC/plugins/commands + session-start lists).
+  - `C_nomcp` `--strict-mcp-config --mcp-config '{"mcpServers":{}}'` `in=65320` → **MCP tool schemas ~56k**
+    (~28 servers incl. `omniroute` 110, `github` 46, `postman` 223, `firebase`, `serena`, `vercel`, `cloudflare`,
+    `supabase`, `slack`, `atlassian`, `stripe`, `linear`, `gitlab`, `expo`, `figma`, `sentry`, `huggingface`, etc.).
+  - `D_noskills_nomcp in=62078`; `E_minimal` `--disable-slash-commands --strict-mcp-config empty
+    --tools "" --agents '{}' --setting-sources ""` `in=1378`.
+- **Remaining ~60k** = Claude Code system + built-in tools + **SessionStart hooks** + `~/AGENTS.md` + memory/remember
+  + project/user instructions + dynamic injected context + catalog + environment; `~/AGENTS.md` ~60 KB;
+  `~/.claude/settings.json` + `~/.claude.json` ~60/61 KB; session-start hooks print `=== REMEMBER ===`, `=== MEMORY ===`,
+  `commands_changed`, `slash_commands`, hook output; no root `CLAUDE.md`. Hook outputs themselves can contain
+  large attachments; `/clear` doesn't reduce *session-start* injection.
+- `~/.claude/skills` has 387 + plugins; OmniRoute sync itself added 46 + custom `omniroute`. We did **not**
+  delete/disable any user skills/plugins/MCP servers.
+
+**What works / doesn't**
+- **`CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000`** per-process helps in my checks but **is not sufficient**; persistent
+  `CLAUDE_CODE_AUTO_COMPACT_WINDOW`, `autoCompactWindow`, `settings.json.env.CLAUDE_CODE_AUTO_COMPACT_WINDOW` set.
+  But results are **highly variable**; can't rely on it alone. `CLAUDE_CODE_AUTO_COMPACT_WINDOW` overrides
+  `autoCompactWindow`; `CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT=1`; perhaps `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`;
+  actual per-model `window` clamps: `github/gpt-4.1` **128k**; error `~348224 tokens (limit 128000), conversation
+  ~43308 + system/tool/attachment`; `resilient-failover` ~256k + OmniRoute `stacked`; **window raise can't exceed
+  actual model context**. `CLAUDE_CODE_MAX_OUTPUT_TOKENS`, `MAX_THINKING_TOKENS` don't shrink injected prompt.
+- **`--disable-slash-commands`** saves ~411k (removes skills); **`--strict-mcp-config --mcp-config
+  '{"mcpServers":{}}'`** saves ~56k (removes MCP); **`--bare`** skips hooks; **`--setting-sources ""`** removes
+  user/project/local + env needs restoring. **`disableSlashCommands`** setting key exists; no per-skill disable found;
+  need per-session `claude --disable-slash-commands`, or trim `~/.claude/skills`, `enabledPlugins`, MCP servers
+  with user approval; my saved settings backups; no unrequested deletions.
+- **`--disable-slash-commands + no-mcp + window`** reliable in tests; `claude-light`-style + `claude-omniroute-light`
+  wrapper implemented at `~/.local/bin/claude-omniroute-light`, `~/.claude/omniroute-only-mcp.json` (mode 600;
+  `mcpServers.omniroute` `type=http`, `http://127.0.0.1:20128/api/mcp/stream`, Bearer read from
+  `~/.omniroute/.api-key.txt`, never printed):
+  `CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000 claude --disable-slash-commands --strict-mcp-config
+  --mcp-config ~/.claude/omniroute-only-mcp.json`. Verified `omniroute` MCP `omniroute_get_health`, version
+  `3.8.55`, `resilient-failover` step 2 `aihorde/koboldcpp/Llama-3.2-3B-Instruct`. Skills disabled in light mode;
+  **OmniRoute skill itself would need `--disable-slash-commands` removed, which re-adds pressure**.
+- **Model choice helps actual context**: `antigravity/gemini-3.1-flash-lite` verified full session + window + check;
+  `github/gpt-4.1` has 128k actual; `resilient-failover` `x-omniroute-context-window` 256k + `stacked`; 
+  `openrouter/openrouter/auto` in Claude Code can map `openrouter/openrouter/auto → openrouter/auto`, cooldown;
+  `claude --model <id>` + `env.ANTHROPIC_MODEL` + top-level `model` must agree; choose OmniRoute model whose
+  context + serving + injected budget match. `claude-omniroute-light --model antigravity/gemini-3.1-flash-lite`.
+- **OmniRoute model receiving oversized prompt:** test OmniRoute `stacked`, `x-omniroute-compression`,
+  `X-OmniRoute-Compression`, `x-omniroute-context-window`, `X-OmniRoute-Combo-Trace`, `x-omniroute-cache`, trim
+  `mcpAccessibility`, check call_logs + `X-OmniRoute-*`, don't raise blindly; `FLUSH_EMPTY_RETRY_ENABLED` +
+  `EMPTY_TURN_RETRY_MAX=4` may retry empty *turns* but can't shrink a too-large session; empty summarization output
+  means compaction can't summarize; OmniRoute empty-turn recovery doesn't fix context pressure.
+
+**User-facing recovery right now**
+1. `/clear` current session; restart `claude`. 
+2. Read files/tool outputs in **smaller chunks**; avoid `cat`-ing huge outputs; don't ask tools to dump >100k; chunk
+   searches/grep; paste only needed sections; shorter session; no huge attachments.
+3. `claude --disable-slash-commands` (saves skills), `--strict-mcp-config --mcp-config '{"mcpServers":{}}'`
+   (saves MCP; use `claude-omniroute-light` to keep OmniRoute only), `--bare`, or trim enabled skills + plugins +
+   MCP servers. Keep `CLAUDE_CODE_AUTO_COMPACT_WINDOW` higher but verify actual model context + server compression.
+4. `claude-omniroute-light "..."`. `claude-omniroute-light --model antigravity/gemini-3.1-flash-lite`.
+5. For plain `claude`, reduce session-start injection; my window/settings additions don't reduce it; don't claim
+   Freebuff/OmniRoute provider failure unless reproducible with `--disable-slash-commands` + no-MCP + `--bare`.
+
+
 ## MCP + A2A servers (enabled 2026-12-10)
 
 Both were off by default (`settings` defaults `mcpEnabled: false`, `a2aEnabled: false`). Enabled via
@@ -512,7 +588,7 @@ Claude Code (`~/.claude/settings.json`):
 - `env.ANTHROPIC_BASE_URL` = `http://127.0.0.1:20128`
 - `env.ANTHROPIC_AUTH_TOKEN` = key from `~/.omniroute/.api-key.txt`
 - `env.ANTHROPIC_MODEL` = `resilient-failover` (also OPUS/SONNET/HAIKU/SMALL_FAST defaults)
-- `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`, `CLAUDE_CODE_MAX_OUTPUT_TOKENS=16384`, `CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000`, `MAX_THINKING_TOKENS=8192` (caps runaway reasoning under the 16,384 output budget)
+- `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`, `CLAUDE_CODE_MAX_OUTPUT_TOKENS=16384`, `CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000`, `MAX_THINKING_TOKENS=8192` (caps runaway reasoning under the 16,384 output budget). **`CLAUDE_CODE_AUTO_COMPACT_WINDOW` takes precedence from *process* env; `autoCompactWindow` + `settings.json.env` are also set; actual per-model window + injected-size limits still apply.** Currently set `1000000` in `settings.json` (both), `~/.bashrc`, `~/.bash_profile`, `~/.profile`, backup `settings.json.bak-context-thrash`. Window raise helps but doesn't guarantee; actual model window still applies (`github/gpt-4.1` 128k, `resilient-failover` ~256k; OmniRoute `x-omniroute-context-window`, `X-OmniRoute-Compression`, `stacked` shrink server-side; don't assume raw 1M input fits provider).
 - `model` (top-level) must equal `env.ANTHROPIC_MODEL` or Claude Code tries unsupported models and 400s.
 - Hooks (12, all → `~/.local/share/harness/cli/notify.mjs`) are managed by an external harness (`~/.local/share/harness/`, tmux `harness-claude-*`) — treat as user work, don't overwrite.
 - `~/.claude/settings.local.json` was a **pasted MiniMax-provider template** (from `~/Documents/projects/claude-code-templates/…/minimax-provider.json`) carrying a dead `proxy.company.com` proxy, `YOUR-MINIMAX-API-KEY`, a missing `apiKeyHelper`, and `deny` rules for bare `Edit`/`Write`/`Bash`/`WebFetch` — it made every Claude Code prompt fail with `ENOTFOUND` / "Can't reach the API server". **Sanitized 2026-12-09** (backup: `~/.claude/backups/settings.local.json.bak-20261209-182813`). It now holds only benign prefs: `statusLine`, `theme`, `outputStyle`, `alwaysThinkingEnabled: true`, `cleanupPeriodDays`, MCP-server toggles, and *scoped* git/secret deny rules. `settings.json` (correct OmniRoute env) is the canonical source for base URL, key, and model.
