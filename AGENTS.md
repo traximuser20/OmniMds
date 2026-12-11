@@ -128,10 +128,14 @@ Freebuff `FREEBUFF_CONFIG` `https://freebuff.com/api/auth/cli/{code,status}`, lo
 `authType=oauth`; provider `Freebuff` `freebuff.com` / Codebuff free tier; `x-freebuff-instance-id` separate from
 login fingerprint. Re-login + cooldown clear + restart didn't change `[410]`.
 
-**What was tried (all reverted; verified byte-identical against `.freebuff-bak` + injection removed + restart):**
+**What was tried (all reverted; `open-sse/executors/freebuff.ts`, `src/lib/providers/validation.ts` + chunks
+`44860.js`, `64847.js`, `5761.js`, `65718.js` verified byte-identical against `.freebuff-bak`; injection removed +
+restart):**
 - Patched `open-sse/executors/freebuff.ts`, `src/lib/providers/validation.ts`, `dist/.build/next/server/chunks/44860.js`,
-  `64847.js`, `5761.js`, `65718.js`, `34386.js`; backups `*.freebuff-bak` left on disk (couldn't remove; root
-  `pkexec`/`sudo` not currently authorized — harmless). Created + reverted `.freebuff-bak` originals.
+  `64847.js`, `5761.js`, `65718.js`, `34386.js`. `.freebuff-bak` created for `44860`, `64847`, `5761`, `65718`,
+  `freebuff.ts`, `validation.ts`; no backup for `34386` (only my inserted `deepseek-v4.1-flash` was reverse-removed +
+  verified no leftover; can't prove full byte restore); backups left on disk (couldn't remove; root `pkexec`/`sudo`
+  not currently authorized — harmless).
 - Added `x-freebuff-client-version: 0.2.38` to session + agent-runs + chat + validation headers. Freebuff repo
   (cloned `CodebuffAI/codebuff`; OmniRoute v3.8.55 ships its own Freebuff executor) shows `FREEBUFF_CLIENT_VERSION_HEADER =
   'x-freebuff-client-version'`, value `CODEBUFF_CLI_VERSION`, `if (cliVersion) headers[…] = cliVersion`;
