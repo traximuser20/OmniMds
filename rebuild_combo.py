@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Rebuild + verify `resilient-failover` with the verified 9-provider chain.
 
-Re-scan first! Chain verified live on 2026-12-10 on the reference machine.
+Re-scan first! Chain verified live on 2026-12-10 on the reference machine;
+current membership, order, strategy, and combo ID re-verified on 2026-12-11.
 Run `scan_providers.py` / `test_candidates.py`-style checks on THIS account before/after.
 """
 import json, os, urllib.request
@@ -48,7 +49,8 @@ def find_combo_id():
 
 def test(model, timeout=90):
     payload = {'model': model, 'messages': [{'role': 'user', 'content': 'Reply with the single word OK.'}],
-               'max_tokens': 64, 'stream': False, 'temperature': 0}
+               'max_tokens': int(os.environ.get('TEST_MAX_TOKENS', '256')),
+               'stream': False, 'temperature': 0}
     try:
         body = json.loads(req('/chat/completions', 'POST', payload, timeout=timeout, v1=True))
         content = (body['choices'][0].get('message') or {}).get('content') or ''
@@ -76,7 +78,9 @@ def main():
 
     working = [m for m, ok in results if ok] if os.environ.get('ONLY_WORKING') else CHAIN
     backup = req('/api/combos/' + combo_id)
-    json.dump(json.loads(backup), open(os.path.expanduser('~/combo_backup.json'), 'w'), indent=1)
+    backup_path = os.environ.get('COMBO_BACKUP_FILE', os.path.expanduser('~/combo_backup.json'))
+    with open(backup_path, 'w') as f:
+        json.dump(json.loads(backup), f, indent=1)
 
     body = {'name': COMBO_NAME, 'strategy': 'priority', 'models': working}
     req('/api/combos/' + combo_id, 'PUT', body)

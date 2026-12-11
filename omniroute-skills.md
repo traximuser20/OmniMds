@@ -101,7 +101,9 @@ CLI `omniroute compression ...` / `omniroute context-eng ...`. `mcpAccessibility
 - **MCP**: `{"mcpEnabled":true,"mcpTransport":"streamable-http"}`. `POST /api/mcp/stream`; handshake `initialize` →
   `Mcp-Session-Id` → `notifications/initialized` → `tools/list`; **110 tools**, protocol `2025-03-26`, `streamable-http`
   only (`/api/mcp/sse` 400s while set; SSE vs streamable exclusive); `/api/mcp/status`, `/api/mcp/tools`, `/api/mcp/audit`,
-  `/api/mcp/restart`. stdio `omniroute --mcp`. Scoped auth (33 scopes); audit trail. Registered as MCP server `omniroute` in
+  `/api/mcp/restart`. stdio `omniroute --mcp`. Scoped auth (33 scopes); audit trail.
+  `GET /api/mcp/tools` returns a **45-entry lightweight registry** (`total=45`, `mappedTotal=45`); full **110-tool**
+  inventory requires `tools/list`. Registered as MCP server `omniroute` in
   Claude Code (user scope, Bearer header), OpenCode (`mcp.servers`, `type: remote`, Bearer header; `mcp add --global` **before** `--`;
   config is JSONC not strict JSON; don't `json.load` raw), Codex (`[mcp_servers.omniroute]`, `bearer_token_env_var=OMNIROUTE_API_KEY`;
   `codex exec` needs `--dangerously-bypass-approvals-and-sandbox` or tools are cancelled; `OMNIROUTE_API_KEY` from

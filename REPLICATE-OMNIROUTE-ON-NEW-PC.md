@@ -4,7 +4,9 @@
 OmniRoute installed as a persistent local AI gateway; **all** provider connections; the rebuilt **`resilient-failover`**
 combo; all feature flags incl. **MCP + A2A + compression**; the OmniRoute MCP server wired into **OpenCode**
 (and Claude Code + Codex); **all 46 OmniRoute agent skills** in every harness + OmniRoute itself; the custom
-**`omniroute`** skill + `omniroute` agents; safe rescan + re-verify. Snapshot date **2026-12-10**; version **3.8.55**.
+**`omniroute`** skill + `omniroute` agents; safe rescan + re-verify. Snapshot date **2026-12-11**; version **3.8.55**.
+The combo was rebuilt on **2026-12-10**; its current 9-model membership, order, strategy, version, combo backup,
+MCP + A2A + compression settings, agent-skill sync, and service configuration were re-verified on **2026-12-11**.
 
 **Same folder:** `AGENTS.md` (full machine reference, auto-updated) · `omniroute-skills.md` (current `omniroute`
 SKILL.md) · `sync_omniroute_agent_skills.py` · `rebuild_combo.py` · `omniroute.service`.
@@ -32,8 +34,12 @@ Track a checklist; at the end print a verification table (step / status / eviden
 
 ## 1. Prerequisites
 
-- **Node.js 22.x or 24.x LTS** + **npm** (`node -v`, `npm -v`); Node 26 breaks some plugins; OmniRoute requires 22/24.
-  - Arch: `sudo pacman -S nodejs-lts nodejs npm` (or `nodejs-lts-jod`/`nodejs-lts-iron` matching 22/24); otherwise nvm / official installer.
+- **Node.js 22.x or 24.x LTS recommended** + **npm** (`node -v`, `npm -v`); use 22/24 for clean reproduction.
+  - **Verified OmniRoute 3.8.55 `engines`:** Node `>=22.22.2 <23` **or** `>=24.0.0 <27`.
+    This reference machine currently runs **Node 26.15.0**, accepted by `<27`, and OmniRoute health checks are `healthy`.
+  - Node 26 can break *optional third-party plugins* even when OmniRoute core accepts it; verify any extra plugins separately.
+  - Arch: `sudo pacman -S nodejs-lts nodejs npm`, or install Node 22/24 with nvm / the official installer;
+    verify the resulting `node -v` satisfies `engines` above.
 - `git`, `curl`, `python3`, `sqlite3` (optional for inspection), `jq` (optional).
 - **OS service manager**: systemd user (Linux reference) / launchd (macOS) / Windows Service. Shown for **systemd user**;
   adapt `systemctl --user` → `launchctl` / `sc.exe`. `pkexec` for privileged patches on Linux; `sudo` on Ubuntu/macOS.
@@ -126,6 +132,13 @@ for some routes; *not* `x-omniroute-cli-token` for `/api/radar/*`, which needs B
   `mitmAlias`, `proxyConfig`, `databaseSettings`, `radar_settings`; `GET/PUT /api/settings/feature-flags`
 - `/api/mcp/status`, `/api/mcp/tools`, `POST /api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/audit`, `/api/mcp/audit/stats`,
   `/api/mcp/restart`, stdio `omniroute --mcp`, `omniroute mcp`, `GET /.well-known/agent.json`, `/api/a2a/*`, `omniroute a2a`
+  - **Count check (verified 3.8.55):** `GET /api/mcp/tools` returns a **45-entry lightweight registry**
+    (`total=45`, `mappedTotal=45`); authenticated `POST /api/mcp/stream` `tools/list` returns **110 tools**.
+    Use streamable-HTTP `initialize` → `notifications/initialized` → `tools/list`, not `GET /api/mcp/tools`, for full inventory.
+    `/api/mcp/status` reports transport/online/scope-enforcement, not the full per-tool list. Full `tools/list` namespaces here:
+    `omniroute_*` 63, `obsidian_*` 22, `gamification_*` 8, `plugin_*` 8, `notion_*` 6, `local_*` 3.
+    - **Installed CLI check:** `omniroute mcp scopes` in 3.8.55 prints `/api/mcp/tools`, and `--tool` produced identical output
+      in verification; it is not a reliable scope-filter check. Use full `tools/list` + `/api/mcp/status`, not `GET /api/mcp/tools`.
 - `GET /api/agent-skills`, `GET /api/agent-skills/<id>`, `GET /api/agent-skills/<id>/raw`, `POST /api/agent-skills/generate`,
   `GET /api/agent-skills/coverage`, `/api/skills`, `omniroute skills`, `omniroute cli-skill-collector` (separate registry)
 - `/api/webhooks`, `GET /api/webhooks/<id>`, `PUT /api/webhooks/<id>`, `POST /api/webhooks/<id>/test`, `omniroute webhooks`
@@ -160,7 +173,7 @@ import,test,remove,sync-models}`, `omniroute keys`, `omniroute oauth`, `omnirout
 Provider keys are **encrypted at rest** with `STORAGE_ENCRYPTION_KEY`. Secrets are **never** printed by this guide.
 **Don't ask OmniRoute to print secrets**; `ALLOW_API_KEY_REVEAL` exists but keep it unset.
 
-### Active on reference (+ status verified 2026-12-10; your accounts may differ — re-scan!)
+### Active on reference (+ baseline status verified 2026-12-10; version/catalog/count rechecked 2026-12-11; your accounts may differ — re-scan!)
 | provider | auth | in `resilient-failover`? | status on reference |
 |---|---|---|---|
 | `kilocode` | oauth | ✅ step 1 | **serving**; model `kilocode/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free`; ~52 s; reasoning-heavy; empty-turn recovery; 543 live models |
@@ -193,7 +206,7 @@ not the picker filter.
 
 ---
 
-## 5. `resilient-failover` combo — exact reproduction (rebuilt 2026-12-10)
+## 5. `resilient-failover` combo — exact reproduction (rebuilt 2026-12-10; current membership/order re-verified 2026-12-11)
 
 - Combo `name=resilient-failover`, `strategy=priority`, id reference `eaee2d37-67ff-4d2b-99fd-230236ea9662`
   (**find id on new PC via `GET /api/combos`** matching name; pass as `COMBO_ID`). 9 models; original 14-step note superseded;
@@ -239,7 +252,7 @@ def req(path, method='GET', payload=None, timeout=90, v1=False):
 
 def test(model, timeout=90, attempts=2):
     payload={'model':model,'messages':[{'role':'user','content':'Reply with the single word OK.'}],
-             'max_tokens':64,'stream':False,'temperature':0}
+             'max_tokens':256,'stream':False,'temperature':0}
     last=None
     for _ in range(attempts):
         t0=time.time()
@@ -282,7 +295,8 @@ print('WORKING',len(working),'/',len(results))
 for r in working: print(' ',r['model'] if 'model' in r else r.get('cand'),'-> OK')
 for r in results:
     if not r.get('ok'): print('FAIL',r['provider'],str(r.get('err') or r.get('code'))[:100])
-json.dump(results,open('/tmp/provider_scan.json','w'),indent=1)
+with open('/tmp/provider_scan.json','w') as f:
+    json.dump(results,f,indent=1)
 ```
 Test individual ids first: `test('provider/model')`. **Empty `content`** on reasoning models (nemotron, gemini-3.1-flash-lite,
 kilocode) can mean output tokens went to reasoning; retest with `max_tokens=256`, simple prompt before calling a provider dead.
@@ -652,11 +666,11 @@ for M in kilocode/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free aihorde/kob
   printf '%-58s ' "$M"
   curl -fsS -m 90 -X POST http://127.0.0.1:20128/v1/chat/completions \
     -H "Authorization: Bearer $K" -H 'Content-Type: application/json' \
-    -d "{\"model\":\"$M\",\"messages\":[{\"role\":\"user\",\"content\":\"Reply with the single word OK.\"}],\"max_tokens\":64}" \
+    -d "{\"model\":\"$M\",\"messages\":[{\"role\":\"user\",\"content\":\"Reply with the single word OK.\"}],\"max_tokens\":256}" \
     -o /tmp/r.json && python3 -c "import json;print((json.load(open('/tmp/r.json'))['choices'][0]['message'].get('content') or '')[:30])" || echo FAIL
 done
 curl -fsS -m 300 -D /tmp/h -X POST http://127.0.0.1:20128/v1/chat/completions -H "Authorization: Bearer $K" \
-  -H 'Content-Type: application/json' -d '{"model":"resilient-failover","messages":[{"role":"user","content":"Say OK"}],"max_tokens":32}' -o /tmp/rf.json
+  -H 'Content-Type: application/json' -d '{"model":"resilient-failover","messages":[{"role":"user","content":"Say OK"}],"max_tokens":256}' -o /tmp/rf.json
 grep -iE 'x-omniroute-compression|x-omniroute-combo-trace|x-omniroute-cache' /tmp/h | head -5
 
 # 4. settings + flags
@@ -753,7 +767,7 @@ all 9 per-model `OK`; combo `OK`; `X-OmniRoute-Compression: stacked; source=defa
 
 ---
 
-## Appendix A. Complete inventory snapshot (reference 2026-12-10)
+## Appendix A. Complete inventory snapshot (reference 2026-12-10; current version/MCP/catalog/combo checks rechecked 2026-12-11)
 
 ### MCP — Claude Code (28 servers; 23 ok + 1 slow + 4 credential-blocked)
 1 manual `omniroute`; 26 plugin (`context7`, `vercel`, `figma`, `supabase`, `slack`, `atlassian`, `stripe`, `linear`,
