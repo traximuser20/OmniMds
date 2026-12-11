@@ -1,0 +1,19 @@
+{
+ "saved_at": "2026-12-11",
+ "note": "Rebuilt + verified resilient-failover on reference; re-scan on your PC. Backup saved before editing on reference was in /tmp; this is current verified state.",
+ "restorable_with": "PUT /api/combos/<id> with name/strategy/models(list of provider/model strings); verify GET.",
+ "name": "resilient-failover",
+ "strategy": "priority",
+ "id": "eaee2d37-67ff-4d2b-99fd-230236ea9662",
+ "models": [
+  "kilocode/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+  "aihorde/koboldcpp/Llama-3.2-3B-Instruct",
+  "openrouter/openrouter/auto",
+  "gemini/gemini-3.1-flash-lite",
+  "grok-cli/grok-4.7",
+  "github/gpt-4.1",
+  "agy/gemini-3.1-flash-lite",
+  "antigravity/gemini-3.1-flash-lite",
+  "freeaiapikey/anthropic/claude-opus-4.7"
+ ]
+}

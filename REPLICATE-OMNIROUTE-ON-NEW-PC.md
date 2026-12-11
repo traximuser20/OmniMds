@@ -153,7 +153,7 @@ they serve (see §5; they are connected but currently quota/paywall/version-bloc
 
 ## 4. Providers — connect everything you have
 
-OmniRoute exposes ~394 providers in catalog; reference machine has **16 active connections**. **Re-enter keys per PC;
+OmniRoute exposes ~407 providers in catalog; reference machine has **16 active connections**. **Re-enter keys per PC;
 no key values are reproduced here.** Connect via dashboard `/dashboard` → Providers, `omniroute providers {add,edit,auth,
 import,test,remove,sync-models}`, `omniroute keys`, `omniroute oauth`, `omniroute login`, `PATCH /api/providers/<id>`,
 `POST /api/providers`; check `GET /api/providers`, `GET /api/providers/available`, `GET /api/providers/<id>/models`.
@@ -164,8 +164,8 @@ Provider keys are **encrypted at rest** with `STORAGE_ENCRYPTION_KEY`. Secrets a
 | provider | auth | in `resilient-failover`? | status on reference |
 |---|---|---|---|
 | `kilocode` | oauth | ✅ step 1 | **serving**; model `kilocode/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free`; ~52 s; reasoning-heavy; empty-turn recovery; 543 live models |
-| `aihorde` | apikey | ✅ step 2 | **serving**; `aihorde/koboldcpp/gemma-4-12B-it` (note capital B+i); `koboldcpp/Angelic_Eclipse-12B` removed upstream; `koboldcpp/L3-8B-Stheno-v3.2`, `Qwen3-0.6B`, `Llama-3.2-1B-Instruct`, `Llama-3.2-3B-Instruct`, `L3-8B-Stheno-v3.2-Q4_K_S`, `gemma-4-E4B-it`, `Cydonia-24B…(slow)`, `Qwen4-35B…`, `horde/*` alias; shared-worker availability varies; `importFreeModelsOnly`? no |
-| `openrouter` | apikey | ✅ step 3 | **serving**; `openrouter/openrouter/auto`; ~4 s; 1143 live models incl. `*:free`; `openrouter` key required |
+| `aihorde` | apikey | ✅ step 2 | **serving**; `aihorde/koboldcpp/Llama-3.2-3B-Instruct` ~7 s; **AI Horde workers come/go; rescan per session.** `koboldcpp/Angelic_Eclipse-12B`, `koboldcpp/gemma-4-12B-it`, `koboldcpp/Cydonia-24B-v4zg-Q4_K_M`, `koboldcpp/Qwen3-0.6B`, … fluctuate. Also verified working on live workers: `koboldcpp/L3-8B-Stheno-v3.2`, `koboldcpp/L3-8B-Stheno-v3.2-Q4_K_S`, `koboldcpp/Llama-3.2-1B-Instruct`, `koboldcpp/Llama-3.2-3B-Instruct`, `koboldcpp/L3-8B-Lunaris-v1.i1-Q4_K_M`, `koboldcpp/L3-8B-Stheno-v3.2-Q4_K_S`, `koboldcpp/Qwen3-1.7B`, `koboldcpp/gemma-4-E4B-it`, `koboldcpp/Cydonia-24B-v4.3-heretic-*`, `koboldcpp/Cydonia-24B…(slow/varies)`, `koboldcpp/Qwen4-35B…`, `horde/*` alias; shared-worker availability varies. |
+| `openrouter` | apikey | ✅ step 3 | **serving**; `openrouter/openrouter/auto`; ~4 s; 1,100+ live models incl. `*:free`; `openrouter` key required |
 | `gemini` | apikey | ✅ step 4 | **serving**; `gemini/gemini-3.1-flash-lite`; reasoning-heavy needs `max_tokens` headroom; `gemini-3-flash-preview` verified; `gemini-3.1-flash-lite`, `gemini-3.1-flash-lite-preview?`; `gemini-2.5-flash*` **404 not available to new users**; `gemini-3.1-flash-image`, `gemini-nano-banana-3`, `lyria-*`, `transcribe`, embeddings, `*-tts`, `google/*-tts` not chat; `GEMINI_API_KEY` |
 | `grok-cli` | oauth | ✅ step 5 | **serving**; `grok-cli/grok-4.7`; `grok-4.7-low/-medium/-high/-xhigh`; `grok-tts`, `grok-imagine-video`, `grok-voice-transcribe-2.0`, `grok-imagine*`; `gc/grok-4.7*` alias; safety can refuse "exact output" phrasing but provider works |
 | `github` (Copilot) | oauth | ✅ step 6 | **serving**; `github/gpt-4.1`, `github/gpt-4.1-2025-04-14`, `github/gpt-4o*`, `github/claude-haiku-4.5`(**plan `model_not_supported` on free Copilot**), `github/gpt-5.6-luna*`, `github/claude-sonnet-4-6`(plan), `github/*` (28/32 live); connection `isActive=true`, `defaultModel=github/gpt-4.1`, pricing $0; `gh/*` alias; **model_picker patch §9**; `GITHUB_PERSONAL_ACCESS_TOKEN` for GitHub MCP; `gh auth login` |
@@ -175,15 +175,15 @@ Provider keys are **encrypted at rest** with `STORAGE_ENCRYPTION_KEY`. Secrets a
 | `kiro` (Amazon Q / CodeWhisperer) | oauth (Google import) | ❌ quota | `kiro/auto`, `kiro/claude-sonnet-4.5`, `kiro/claude-haiku-4.5`, `kiro/deepseek-3.2`, `kiro/minimax-m2.1`, `kiro/minimax-m2.5`, `kiro/glm-5`, `kiro/qwen3-coder-next`, `*-low/-medium/-high`, `no-think/kiro/*`, `kr/*`; `kiro/auto` verified working when quota available; **quota exhausted today, reset ~23 m**; `tos: avoid` (excluded from `auto/*`; explicitly add); `KIRO_CREDIT_PRICE_USD`, `KIRO_OAUTH_CLIENT_ID`, `KIRO_USER_AGENT`, `KIRO_VERIFY_FULL_CRC`, `KIRO_REQUIRE_CREDITS`; profile ARN / connection id; `operatorDisabledAt` check + `PATCH isActive=true` |
 | `codex` | oauth | ❌ quota | `codex/gpt-5.6-terra`, `gpt-5.6-luna`, `gpt-6-luna`, `gpt-reserve`, `codex-auto-review`, `*-image`, `gpt-image-*`, `transcribe`, `gpt-6.1-sol-image`, …; **all codex accounts quota exhausted ~21 h**; `cx/*`,`cxa/*` aliases; ChatGPT account; `CODEX_OAUTH_CLIENT_ID`; `features.apps=false` for CLI |
 | `ollama-cloud` | apikey | ❌ no credits | **connected; full 38-id live catalog** (`gpt-oss:20b`, `gpt-oss:120b`, `kimi-k2.6`, `kimi-k3`, `glm-5.1`, `glm-5.2`, `glm-5.3`, `deepseek-v4-flash`, `deepseek-v4-pro`, `deepseek-v4.1-flash`, `mistral-large-4`, `minimax-m3`, `gemma4:31b`, `nemotron-3-*`, `muse-spark-open`, `hy4`, `beam`, `ergo`, `inkling-2-small`, `mimo-v2.6-*`, `kimi-k2.7-code`, `clef`, `kimi-k3*`); **every tested id returns `Add usage credits or subscribe`**; `clef:27b` decision-model; connection test passes; `importFreeModelsOnly=true` restored; `ollamacloud/*` alias; add credits then rescan |
-| `opencode-zen` | apikey | ❌ paywall | **connected; ~117 live ids** incl. `qwen3.5-plus`, `qwen3.6-plus`, `gpt-5.4`, `gpt-5.1-codex`, `claude-sonnet-4-6`, `claude-*`, `kimi-k2.7-code`, `glm-5.3`, `deepseek-v4.1-flash`, `mimo-v2.6-*`, `big-pickle`, `*-free`, `mimo-v2.6-flash-free`, `deepseek-v4.1-flash-free`, `gpt-5.6-sol`, `gpt-5.5`, `gpt-5.3-codex`, `kimi-k3`, `minimax-m3`, `mimo-v2.6-pro`, …; paid ids `[403] Model access is disabled. Change model`, `[402] billed from your balance`; free `*-free` + `big-pickle` cooling down; `importFreeModelsOnly=true` restored; rescan if balance/access changes |
+| `opencode-zen` | apikey | ❌ paywall | **connected; ~100+ live ids** incl. `qwen3.5-plus`, `qwen3.6-plus`, `gpt-5.4`, `gpt-5.1-codex`, `claude-sonnet-4-6`, `claude-*`, `kimi-k2.7-code`, `glm-5.3`, `deepseek-v4.1-flash`, `mimo-v2.6-*`, `big-pickle`, `*-free`, `mimo-v2.6-flash-free`, `deepseek-v4.1-flash-free`, `gpt-5.6-sol`, `gpt-5.5`, `gpt-5.3-codex`, `kimi-k3`, `minimax-m3`, `mimo-v2.6-pro`, …; paid ids `[403] Model access is disabled. Change model`, `[402] billed from your balance`; free `*-free` + `big-pickle` cooling down; `importFreeModelsOnly=true` restored; rescan if balance/access changes |
 | `freebuff` | oauth | ❌ version | connected but `This version of Freebuff is out of date. Update to the latest version`, + `model_cooldown`; 14 `freebuff/*` incl. `deepseek-v4-flash`, `deepseek-v4-pro`, `glm-5.2`, `kimi-k3-eco`, `minimax-m3`, `mimo-v2.5`, `anthropic/claude-fable-5*`, `openai/gpt-5.6-luna`, `crof/kimi-k3-eco`, `meta/muse-spark-1.2-contributor`, `z-ai/*`, `mimo/*`; `FREEBUFF` update + restart + reset; marked unavailable on reference snapshot |
-| `chutes` | apikey | ❌ no credits | connected; ~27 chat ids incl. `chutes/google/gemma-4-26B-A4B-it-TEE`, `chutes/Qwen/*`, `chutes/Qwen4-*`, `chutes/Qwen3*`, `chutes/deepseek-ai/*`, `chutes/dealignai/*`, `chutes/zai-org/*`, `chutes/moonshotai/*`, `chutes/thinkingmachines/*`, `chutes/Amazon-FMR/*`, `chutes/meta*`, `chutes/Kimi-K3*`, `chutes/Ergo-TEE`, `chutes/Inkling-2-Mini-TEE`, `chutes/…TEE`; `[402]` no usage credits; reset ~1 m observed; fund then rescan |
+| `chutes` | apikey | ❌ no credits | connected; ~25+ chat ids incl. `chutes/google/gemma-4-26B-A4B-it-TEE`, `chutes/Qwen/*`, `chutes/Qwen4-*`, `chutes/Qwen3*`, `chutes/deepseek-ai/*`, `chutes/dealignai/*`, `chutes/zai-org/*`, `chutes/moonshotai/*`, `chutes/thinkingmachines/*`, `chutes/Amazon-FMR/*`, `chutes/meta*`, `chutes/moonshotai/Kimi-K3-TEE`, `chutes/Ergo-TEE`, `chutes/Inkling-2-Mini-TEE`, `chutes/…TEE`; `[402]` no usage credits; reset ~1 m observed; fund then rescan |
 | `zed-hosted` | ? | ❌ none | active connection; **no live models**; verify auth + `sync-models` + plan |
 
 **Other always-supported providers** (connect if you have keys): `cfp`, `ddgw`, `dva`, `google`, `gc`, `mmcode`, `superlogical`,
 `tday`, `scalekit`, `searchapi`, `sicex`, `stalkchain-data`, `worktable`, `looot`, `pathista`, `pageree`, `marcora`, `levea`,
 `mintlify`, `cloudflare`, `firecrawl`, `supabase`, `slack`, `atlassian`, `stripe`, `linear`, `gitlab`, `expo`, `postman`, `figma`,
-`context7`, `sentry`, `huggingface`, `vercel`, etc. — OmniRoute catalog ~394; don't enable hundreds into combo; test first.
+`context7`, `sentry`, `huggingface`, `vercel`, etc. — OmniRoute catalog ~407; don't enable hundreds into combo; test first.
 
 **Retired triggers in DB**: `felo-web`, `qwen-web`, `chatgpt-web`/`cgpt-web`, `microsoft-designer-web`. **Catalog excludes** unusable `auto`… keep `AUTO_COMBO_KEYLESS_TRANSPORT_GATE=true`.
 **Copilot history**: `model_picker_enabled===false` filter in `open-sse/services/githubCopilotModels.ts` returned empty live
@@ -207,7 +207,7 @@ entries to `{id,kind,model,providerId,weight}`; auto-generated `resilient-failov
   "strategy": "priority",
   "models": [
     "kilocode/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
-    "aihorde/koboldcpp/gemma-4-12B-it",
+    "aihorde/koboldcpp/Llama-3.2-3B-Instruct",
     "openrouter/openrouter/auto",
     "gemini/gemini-3.1-flash-lite",
     "grok-cli/grok-4.7",
@@ -639,14 +639,14 @@ cs=json.load(open('/tmp/combos.json')); items=cs.get('combos') or cs.get('data')
 items=items if isinstance(items,list) else list(items.values())
 c=next(x for x in items if isinstance(x,dict) and x.get('name')=='resilient-failover')
 ms=[m.get('model') if isinstance(m,dict) else m for m in c.get('models',[])]
-expected=["kilocode/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free","aihorde/koboldcpp/gemma-4-12B-it",
+expected=["kilocode/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free","aihorde/koboldcpp/Llama-3.2-3B-Instruct",
 "openrouter/openrouter/auto","gemini/gemini-3.1-flash-lite","grok-cli/grok-4.7","github/gpt-4.1",
 "agy/gemini-3.1-flash-lite","antigravity/gemini-3.1-flash-lite","freeaiapikey/anthropic/claude-opus-4.7"]
 print('models==expected:', ms==expected); print('strategy:', c.get('strategy')); print('\n'.join(ms))
 PY
 
 # 3. per-model probes + combo + header checks (simple prompt, adequate max_tokens; retest empty reasoning w/ 256)
-for M in kilocode/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free aihorde/koboldcpp/gemma-4-12B-it \
+for M in kilocode/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free aihorde/koboldcpp/Llama-3.2-3B-Instruct \
          openrouter/openrouter/auto gemini/gemini-3.1-flash-lite grok-cli/grok-4.7 github/gpt-4.1 \
          agy/gemini-3.1-flash-lite antigravity/gemini-3.1-flash-lite freeaiapikey/anthropic/claude-opus-4.7; do
   printf '%-58s ' "$M"

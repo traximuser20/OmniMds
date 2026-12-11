@@ -65,7 +65,7 @@ Top-level groups also include memory, logs, policy, pricing, packs, plugin, tele
 ## Resilient combo `resilient-failover` (rebuilt 2026-12-10, priority, id `eaee2d37-67ff-4d2b-99fd-230236ea9662`)
 Live-tested chain (all 16 active providers rescanned; only verified-working kept; full detail in `AGENTS.md`):
 1. `kilocode/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free`
-2. `aihorde/koboldcpp/gemma-4-12B-it`
+2. `aihorde/koboldcpp/Llama-3.2-3B-Instruct`
 3. `openrouter/openrouter/auto`
 4. `gemini/gemini-3.1-flash-lite`
 5. `grok-cli/grok-4.7`
@@ -79,7 +79,7 @@ Update: `PUT /api/combos/<id>` `{"name":"resilient-failover","strategy":"priorit
 `ollama-cloud` (connected, full catalog, needs provider credits; `importFreeModelsOnly=true`), `opencode-zen`
 (`importFreeModelsOnly=true`; `[403] Model access is disabled`, `[402]` needs balance; free ids `*-free`,`big-pickle` cooling down),
 `freebuff` (`version out of date` + cooldown), `chutes` (`[402]` no credits), `zed-hosted` (no live models).
-Removed bad stale ids: `agy/claude-sonnet-4.6`, `antigravity/claude-opus-4.6-thinking`, `aihorde/koboldcpp/Angelic_Eclipse-12B`,
+Removed bad stale ids: `agy/claude-sonnet-4.6`, `antigravity/claude-opus-4.6-thinking`, `aihorde/koboldcpp/Angelic_Eclipse-12B`, `aihorde/koboldcpp/gemma-4-12B-it`,
 `opencode-zen/qwen3.5-plus`, `kiro/auto`, `codex/gpt-5.6-terra`, `freebuff/deepseek/deepseek-v4-flash`, `ollama-cloud/gpt-oss:20b`.
 Re-scan: `omniroute resilience reset --provider <p> --all-cooldowns` + test `provider/model`.
 

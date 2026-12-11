@@ -18,7 +18,7 @@ COMBO_NAME = 'resilient-failover'
 
 CHAIN = [
     "kilocode/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
-    "aihorde/koboldcpp/gemma-4-12B-it",
+    "aihorde/koboldcpp/Llama-3.2-3B-Instruct",
     "openrouter/openrouter/auto",
     "gemini/gemini-3.1-flash-lite",
     "grok-cli/grok-4.7",

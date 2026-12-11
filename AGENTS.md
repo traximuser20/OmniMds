@@ -1,7 +1,7 @@
 # AGENTS.md — OmniRoute (local AI gateway)
 
 This machine hosts **OmniRoute**, a self-hosted LLM gateway. One OpenAI-compatible endpoint
-(`http://127.0.0.1:20128/v1`) in front of 394 providers (150+ catalog-marked free), with
+(`http://127.0.0.1:20128/v1`) in front of 407 providers (150+ catalog-marked free), with
 quota-aware auto-fallback, 12-engine RTK+Caveman compression, MCP/A2A, and a Next.js dashboard.
 
 - Project: https://github.com/diegosouzapw/OmniRoute (upstream author: Diego Souza)
@@ -44,7 +44,7 @@ quota-aware auto-fallback, 12-engine RTK+Caveman compression, MCP/A2A, and a Nex
 ## Model IDs
 
 - Provider/model form: `<provider>/<model>` (e.g. `gemini/gemini-3.1-flash-lite`, `freeaiapikey/openai/gpt-6-sol`, `kilocode/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free`).
-- Auto virtual combos: `auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/subscription`, `auto/thrifty`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`, plus `auto/best-*` and `auto/pro-*` variants (3190 models exposed by `/v1/models`).
+- Auto virtual combos: `auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/subscription`, `auto/thrifty`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`, plus `auto/best-*` and `auto/pro-*` variants (≈3,200+ models exposed; count fluctuates with per-provider live sync — `len(GET /v1/models)` is ground truth; observed ~3190 upstream baseline, 3220–3322 live on 2026-12-10.)
 - Named combo: `resilient-failover` (used as default model in OpenCode + Claude Code).
 - Model discovery: `GET /v1/models` (filter by capability/context/kind/text), `POST /v1/models/query`.
 
@@ -86,7 +86,8 @@ Unavailable/unusable: `freebuff` (`This version of Freebuff is out of date` + co
 - Kiro is marked `tos: avoid` -> excluded from `auto/*` routing by default. Add explicitly to a combo to use it in failover. User agent default `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0` (overridable via `KIRO_USER_AGENT`). Env: `KIRO_OAUTH_CLIENT_ID` (default `kiro-cli`), `KIRO_REQUIRE_CREDITS`, `KIRO_VERIFY_FULL_CRC`.
 - Verified working: `kiro/auto`, `kiro/claude-sonnet-4.5`, `kiro/deepseek-3.2`, `kiro/glm-5` all return completions.
 
-Catalog: 394 providers, 153 with `hasFree`, 3,059 provider-model pairs / 1,475 raw model IDs, 465 free-tier rows / 34 recurring pools / 51 recurring-keyless free-forever providers. Free-tier headline ~1.62B tokens/month (pool-deduped).
+Catalog: **407 providers** reported live by `omniroute providers available` (v3.8.55; upstream shipped note said ~394). **Supported registry vs exposed ids**: `len(GET /v1/models)` (≈3,200+; fluctuates) counts currently-exposed model ids incl. `no-think`, `kc`, `kr`, `faik`, `horde`, `gh`, `cx`, `cxa`, `dva`, `cfp`, `gc`, `auto`, …; per-provider lists vary; routing checks *active live* catalog, so listed ≠ servable.
+  Shipped catalog stats (upstream, recheck if it matters): 153 `hasFree`, 3,059 provider-model pairs / 1,475 raw model IDs, 465 free-tier rows / 34 recurring pools / 51 recurring-keyless free-forever providers; ~1.62B tokens/month headline (pool-deduped); `GET /api/providers`, provider `/models`, `POST /v1/models/query`, `omniroute models`; filter capability/context/kind/text.
 
 ## Resilient combo (actual DB state)
 
@@ -96,7 +97,8 @@ every entry below was tested with a real chat completion. Order preserved from t
 `modelPicker` label was updated to match.
 
 1. `kilocode/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free` — OK (~52 s; empty-turn recovery; reasoning-heavy; needs output-token headroom)
-2. `aihorde/koboldcpp/gemma-4-12B-it` — OK ~7 s. `koboldcpp/Angelic_Eclipse-12B` is **no longer in the live worker list**.
+2. `aihorde/koboldcpp/Llama-3.2-3B-Instruct` — OK ~7 s. **AI Horde workers come/go; rescan per session.**
+   `koboldcpp/Angelic_Eclipse-12B` + `koboldcpp/gemma-4-12B-it` are **no longer in the live worker list**.
    Also verified working on other live workers: `koboldcpp/L3-8B-Stheno-v3.2`, `koboldcpp/L3-8B-Stheno-v3.2-Q4_K_S`,
    `koboldcpp/Llama-3.2-1B-Instruct`, `koboldcpp/Llama-3.2-3B-Instruct`, `koboldcpp/L3-8B-Lunaris-v1.i1-Q4_K_M`,
    `koboldcpp/Qwen3-0.6B`, `koboldcpp/Qwen3-1.7B`.
