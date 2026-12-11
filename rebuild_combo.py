@@ -2,7 +2,7 @@
 """Rebuild + verify `resilient-failover` with the verified 9-provider chain.
 
 Re-scan first! Chain verified live on 2026-12-10 on the reference machine;
-current membership, order, strategy, and combo ID re-verified on 2026-12-11.
+current membership, order, strategy, and combo ID re-verified on 2026-12-12.
 Run `scan_providers.py` / `test_candidates.py`-style checks on THIS account before/after.
 """
 import json, os, urllib.request

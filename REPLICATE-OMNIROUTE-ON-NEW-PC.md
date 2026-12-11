@@ -4,9 +4,16 @@
 OmniRoute installed as a persistent local AI gateway; **all** provider connections; the rebuilt **`resilient-failover`**
 combo; all feature flags incl. **MCP + A2A + compression**; the OmniRoute MCP server wired into **OpenCode**
 (and Claude Code + Codex); **all 46 OmniRoute agent skills** in every harness + OmniRoute itself; the custom
-**`omniroute`** skill + `omniroute` agents; safe rescan + re-verify. Snapshot date **2026-12-11**; version **3.8.55**.
+**`omniroute`** skill + `omniroute` agents; safe rescan + re-verify. Snapshot date **2026-12-12**; version **3.8.55**.
 The combo was rebuilt on **2026-12-10**; its current 9-model membership, order, strategy, version, combo backup,
-MCP + A2A + compression settings, agent-skill sync, and service configuration were re-verified on **2026-12-11**.
+MCP + A2A + compression settings, agent-skill sync, and service configuration were re-verified on **2026-12-12**.
+**Current Claude Code reproduction:** Claude Code **2.1.345**; **864 additional standalone skills** from
+`https://github.com/ComposioHQ/awesome-claude-skills` (commit `be2a406907dbc61b73e6827ded415c96139d13a2`) +
+repo `connect-apps-plugin`; **47 previously present + 864 added = 911 `SKILL.md`** + `connect-apps-plugin` =
+**912 directory entries**; `engineering-skills@claude-code-skills`, `connect-apps@skills-dir`, all currently loaded
+Claude built-ins; shared `modelPicker` **3,262** ids; generated per-model profiles **2,961 unique**, **288 skipped**;
+no extra OmniRoute Claude plugin was found; `connect-apps` requires user-provided Composio key + app authorization;
+**context pressure increases materially**. See `AGENTS.md` current verification addendum 2026-12-12.
 
 **Same folder:** `AGENTS.md` (full machine reference, auto-updated) · `omniroute-skills.md` (current `omniroute`
 SKILL.md) · `sync_omniroute_agent_skills.py` · `rebuild_combo.py` · `omniroute.service`.
@@ -36,10 +43,11 @@ Track a checklist; at the end print a verification table (step / status / eviden
 
 - **Node.js 22.x or 24.x LTS recommended** + **npm** (`node -v`, `npm -v`); use 22/24 for clean reproduction.
   - **Verified OmniRoute 3.8.55 `engines`:** Node `>=22.22.2 <23` **or** `>=24.0.0 <27`.
-    This reference machine currently runs **Node 26.15.0**, accepted by `<27`, and OmniRoute health checks are `healthy`.
+    This reference machine currently runs **Node v26.15.0**, accepted by `<27`, and OmniRoute health checks are `healthy`.
+    The `npm` version observed here is **12.2.3**; package manager version itself isn’t constrained by OmniRoute `engines`.
   - Node 26 can break *optional third-party plugins* even when OmniRoute core accepts it; verify any extra plugins separately.
   - Arch: `sudo pacman -S nodejs-lts nodejs npm`, or install Node 22/24 with nvm / the official installer;
-    verify the resulting `node -v` satisfies `engines` above.
+    verify the resulting `node -v` satisfies `engines` above. `pkexec` may replace `sudo` for authorized privilege escalation.
 - `git`, `curl`, `python3`, `sqlite3` (optional for inspection), `jq` (optional).
 - **OS service manager**: systemd user (Linux reference) / launchd (macOS) / Windows Service. Shown for **systemd user**;
   adapt `systemctl --user` → `launchctl` / `sc.exe`. `pkexec` for privileged patches on Linux; `sudo` on Ubuntu/macOS.
@@ -173,7 +181,7 @@ import,test,remove,sync-models}`, `omniroute keys`, `omniroute oauth`, `omnirout
 Provider keys are **encrypted at rest** with `STORAGE_ENCRYPTION_KEY`. Secrets are **never** printed by this guide.
 **Don't ask OmniRoute to print secrets**; `ALLOW_API_KEY_REVEAL` exists but keep it unset.
 
-### Active on reference (+ baseline status verified 2026-12-10; version/catalog/count rechecked 2026-12-11; your accounts may differ — re-scan!)
+### Active on reference (+ baseline status verified 2026-12-10; version/catalog/count rechecked 2026-12-12; your accounts may differ — re-scan!)
 | provider | auth | in `resilient-failover`? | status on reference |
 |---|---|---|---|
 | `kilocode` | oauth | ✅ step 1 | **serving**; model `kilocode/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free`; ~52 s; reasoning-heavy; empty-turn recovery; 543 live models |
@@ -315,7 +323,7 @@ some require `systemctl --user restart omniroute.service`; check `requiresRestar
   (stop Claude Code deaths on nemotron empty turns; `FLUSH_EMPTY_RETRY_*`, `EMPTY_TURN_RETRY_MAX`; `stream-recovery`).
 - `AUTO_COMBO_KEYLESS_TRANSPORT_GATE`=true (keep browser-backed noauth providers out of auto combos; prevent 502s)
 - `REQUIRE_API_KEY`=false (unit) / `REQUIRES_API_KEY` also checked; **`/v1` still rejects no key**. LAN needs true.
-- `mcpEnabled`=true (settings; `mcpTransport`="streamable-http"; **single transport**; `mcpScopesEnforced` false reference)
+- `mcpEnabled`=true (settings; `mcpTransport`="streamable-http"; **single transport**; `GET /api/mcp/status.scopesEnforced=false` reference)
 - `a2aEnabled`=true
 - `RADAR_ENABLED`=true **+** `radar_settings.opt_in=1` (both gates; `RADAR_*`; feeds `https://radar.omniroute.online`;
   `radar_feed_cache`, referrals; offers/intel need encrypted `supporter_key_encrypted`; `omniroute radar`; dashboard `/dashboard/radar`)
@@ -329,7 +337,7 @@ some require `systemctl --user restart omniroute.service`; check `requiresRestar
 PUT /api/settings/compression
 { "enabled": true, "defaultMode": "standard" }
 ```
-- `enabled=true`, `defaultMode="standard"`, `preserveSystemPrompt=true`, `mode="always"`, `cacheMinutes`, `autoTriggerTokens`.
+- `enabled=true`, `defaultMode="standard"`, `preserveSystemPrompt=true`, `preserveSystemPromptMode="always"`, `autoTriggerMode="lite"`, `autoTriggerTokens=0`, `cacheMinutes=5`, `comboOverrides={}`, `activeComboId=null`, `stackedPipeline=[rtk/standard,caveman/full]`.
 - `defaultMode`: `off|lite|standard|aggressive|ultra|rtk|codex-responses|omniglyph|stacked`; applied plan echoes
   **`X-OmniRoute-Compression`**; standard runs stacked RTK→Caveman (`stacked; source=default`).
 - **12 engines**: Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom(GCF), Relevance, Caveman, Aggressive,
@@ -411,7 +419,7 @@ opencode run "call omniroute_get_health; print only its status"    # verify real
 ### 7b. Claude Code — `~/.claude/settings.json` (back up; don't clobber harness hooks or `settings.local.json`)
 **Register MCP:** `claude mcp add --scope user --transport http omniroute http://127.0.0.1:20128/api/mcp/stream
 --header "Authorization: Bearer $(cat ~/.omniroute/.api-key.txt)"`; verify `claude mcp list`; call `omniroute_get_health`.
-(Claude Code has **no `claude mcp auth`** in 2.1.284; OAuth MCPs are driven via SDK `mcp_authenticate`, see appendix.)
+(Claude Code **2.1.345** has **`claude mcp login`**, not `claude mcp auth`; OAuth MCPs are driven via SDK `mcp_authenticate`, see appendix.)
 **Required env** (set in `env`, key read from `~/.omniroute/.api-key.txt`; `model` top-level **must equal** `env.ANTHROPIC_MODEL`
 or Claude Code tries unsupported models and 400s):
 ```jsonc
@@ -436,28 +444,29 @@ or Claude Code tries unsupported models and 400s):
   "model": "resilient-failover",
   "autoCompactWindow": 1000000,
   "modelPicker": {
-    "replaceBuiltInOptions": false,
-    "options": [{
-      "model": "resilient-failover",
-      "label": "Resilient Failover (OmniRoute)",
-      "description": "Auto-failover (9 steps): kilocode → aihorde → openrouter → gemini → grok-cli → github → agy → antigravity → freeaiapikey",
-      "behavesAs": "claude-sonnet-5"
-    }]
-  },
-  "permissions": { "defaultMode": "bypassPermissions" }    // optional; repo has scoped allow/deny; not required for OmniRoute
+    "replaceBuiltInOptions": true,
+    "options": [/* populated from every current GET /v1/models id; snapshot count 3262 */]
+  }
+  // `permissions.defaultMode` is optional and NOT currently set on reference; only `permissions.allow` exists.
+  // For explicitly authorized headless calls, use `claude --print --permission-mode bypassPermissions …`.
 }
 ```
 **Skill + agents mirrors:** `~/.claude/skills/omniroute/SKILL.md` (contents = `omniroute-skills.md`), `~/.claude/agents/omniroute.md`
 (operator agent); `~/.claude/skills/omni-*`, `cli-*`, `config-*`, `ponytail`, `config-gc`, `config-health`, `omniroute`…
-**Hooks** on reference are managed by external harness `~/.local/share/harness/` (12 Stop/SessionStart hooks) — **don't
-overwrite**; `settings.local.json` also harness-managed. `~/.claude/mcp-needs-auth-cache.json`, `~/.claude/.credentials.json`
-(`mcpOAuth`, plus `ANTHROPIC_*`?) hold OAuth; permissions `allow`/`deny`. **No secrets in printed output.**
+**Hooks** on reference are managed by external harness `~/.local/share/harness/` + enabled plugins — **don't
+overwrite**; `settings.local.json`, if present, is harness-managed (currently **not present**). **Currently verified
+12 event types** in shared `hooks`; **`Stop` = 1 matcher group**, `StopFailure` = 1, `UserPromptSubmit` includes
+harness + `engineering-skills`, `PostToolUse` includes agent-messages; not “12 Stop/SessionStart hooks.”
+`~/.claude/mcp-needs-auth-cache.json`, `~/.claude/.credentials.json` (`mcpOAuth`, plus `ANTHROPIC_*`?) hold OAuth;
+permissions `allow` currently verified, `deny`/`defaultMode` not asserted. `GITHUB_PERSONAL_ACCESS_TOKEN` and app keys
+are not currently added. **No secrets in printed output.**
 **Diagnostic**: `claude --debug-file …`; **context pressure** — on heavily loaded machines baseline session injection can
 approach/exceed the model window; `claude` prints `Prompt is too long` + `reactive-compact` failure / `Autocompact is
 thrashing`; `summarization produced empty response`. **Measured `A_full~529k`, `--disable-slash-commands~118k`
 (~411k skills listing; ~387 user skills + ~62 plugins; my 46 added), no-MCP~65k (~56k tool schemas; ~28 servers),
-minimal~1.4k; remaining~60k hooks/system/AGENTS/memory.** `CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000` + `autoCompactWindow`
-set + process env; **not sufficient alone**; actual per-model context clamps (`github/gpt-4.1` 128k; `resilient-failover`
+minimal~1.4k; remaining~60k hooks/system/AGENTS/memory.** `CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000` **in `settings.json.env` only on reference**;
+top-level `autoCompactWindow`, current process env, shell rc/profile additions are **not currently set**; **not sufficient alone**;
+actual per-model context clamps (`github/gpt-4.1` 128k; `resilient-failover`
 ~256k; OmniRoute `stacked` helps server-side, not local injection); `github/gpt-4.1` `~348k > 128k`; process env overrides;
 `CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT=1`; `CLAUDE_CODE_MAX_OUTPUT_TOKENS`, `MAX_THINKING_TOKENS` don't
 help. **Recovery:** `/clear`, `claude --disable-slash-commands`, `--strict-mcp-config --mcp-config
@@ -756,7 +765,7 @@ all 9 per-model `OK`; combo `OK`; `X-OmniRoute-Compression: stacked; source=defa
 3. **Don't edit `/usr/lib/node_modules/omniroute`** except §9 patches; lost on `omniroute update`; re-apply; `pkexec`/`sudo`;
    npm cache `~/.npm/_npx`, `~/.npm`, stale staging `.omniroute-*`, `dist (deleted)`; **`chunks/1438.js`, not 57705**.
 4. **Don't run a second OmniRoute on same profile**; don't run `omniroute serve` when service exists; restart via systemd;
-   OmniRoute's `ExecStart=/usr/bin/omniroute`, not `node …`; `omniroute serve --headless` separate instance + `DATA_DIR`.
+   OmniRoute's `ExecStart=/usr/bin/omniroute --no-open`, not `node …`; `omniroute serve --headless` separate instance + `DATA_DIR`.
 5. **JSONC OpenCode** config; backup; stray `opencode.json` shadowing; `mcp add` `--global` placement; don't `json.load` raw.
 6. **Claude Code `model`==`env.ANTHROPIC_MODEL`==`resilient-failover`**; `settings.local.json` can shadow with `model` —
    harness-managed, print + leave inert; `modelPicker`; `MAX_THINKING_TOKENS`; `CLAUDE_CODE_*`; hooks; permissions.
@@ -788,7 +797,7 @@ all 9 per-model `OK`; combo `OK`; `X-OmniRoute-Compression: stacked; source=defa
 
 ---
 
-## Appendix A. Complete inventory snapshot (reference 2026-12-10; current version/MCP/catalog/combo checks rechecked 2026-12-11)
+## Appendix A. Complete inventory snapshot (reference 2026-12-10; current version/MCP/catalog/combo checks rechecked 2026-12-12; historical inventory not reasserted)
 
 ### MCP — Claude Code (28 servers; 23 ok + 1 slow + 4 credential-blocked)
 1 manual `omniroute`; 26 plugin (`context7`, `vercel`, `figma`, `supabase`, `slack`, `atlassian`, `stripe`, `linear`,
@@ -799,7 +808,7 @@ servers authorized**; `mcpOAuth`; `claude mcp list` cosmetic `tools fetch failed
 (not failed-to-connect because wrong cwd; sandbox covers it)**; telegram `~/.claude/channels/telegram/.env`
 `TELEGRAM_BOT_TOKEN`; discord `~/.claude/channels/discord/.env` `DISCORD_BOT_TOKEN`; datadog `DD_MCP_DOMAIN` `DD_API_KEY`
 `DD_APPLICATION_KEY` (`mcp.datadoghq.com`, `mcp.us3.datadoghq.com`, `mcp.datadoghq.eu`); Claude Code **OAuth driving**
-(no `claude mcp auth` in 2.1.284; `mcp_authenticate`, `mcp_oauth_callback_url`, `mcp_reconnect`, `mcp_clear_auth`,
+(Claude Code 2.1.345 CLI `claude mcp login`; no `claude mcp auth`; `mcp_authenticate`, `mcp_oauth_callback_url`, `mcp_reconnect`, `mcp_clear_auth`,
 `serverName`, `redirectUri`, `authUrl`, `callbackPort`, `redirectScheme`, `state`, `issuer`, `clientId`, `redirectUri`,
 `refreshToken`, `expiresAt`, `scope`, `discoveryState`; browser click; `mcpNeedsAuthNoticed`; helper `mcpauth.sh`).
 ### OpenCode (reference 6/6 + sandbox; not required for OmniRoute-only reproduce)
@@ -836,3 +845,56 @@ user profile; `pkill` patterns can kill own shell. **Don't copy accidental crede
   `getSkillById`, `computeCoverage`, `API_SKILL_IDS`, `CLI_SKILL_IDS`, `CONFIG_SKILL_IDS`, `buildSkillMarkdown`;
   `process.cwd()/skills`.
 - Combo CLI/HTTP shapes verified. Config paths above verified on reference. **Print real installed source before patching.**
+
+---
+
+## 14. Current verification addendum — 2026-12-12
+
+### Repository synchronization + verified facts
+
+- **OmniMds repo clean before update; targeted changes only; no secrets.** All **3 Markdown** files in `~/Documents/OmniMds` checked/updated:
+  `AGENTS.md`, `REPLICATE-OMNIROUTE-ON-NEW-PC.md` changed; `omniroute-skills.md` verified + byte-synced from current
+  `omniroute` SKILL.md and remains byte-identical (content itself needs no change).
+  Related **`combo_backup_resilient-failover.json`, `rebuild_combo.py`, `sync_omniroute_agent_skills.py`, `omniroute.service`**
+  checked; `combo_backup` refreshed + verification metadata added; `rebuild_combo` rescan-date corrected; `sync` re-runnable;
+  service template verified against actual unit; no combo/flag/provider/secret changes. Backups in `/tmp/opencode`, not repo.
+- **Source truth:** live OmniRoute DB + `GET` APIs + Claude Code actual `~/.claude` + `~/.claude.json` + `claude` CLI +
+  live `systemd` + current repo source where noted; stale docs corrected, history labeled. `AGENTS.md` repo + `~/AGENTS.md`
+  checked + synchronized if unchanged. `omniroute-skills.md` + `~/.claude/skills/omniroute/SKILL.md` +
+  `~/.config/opencode/skills/omniroute/SKILL.md` checked. Claude Code **2.1.345**; OmniRoute **3.8.55**;
+  OpenCode **v2.5.1**; Codex **0.174.0**; Node **v26.15.0**; npm **12.2.3**; Linux `pkexec`, `sudo` available; `systemd` active + enabled.
+- **Providers + models:** **407** catalog; **16** active; **3,262** currently exposed ids at recheck; active list + `modelPicker` counts
+  + generated profile counts above. **`resilient-failover`** 9-step order + priority + id verified; no `rebuild_combo` mutation;
+  no provider rescan/test-all run in this doc update; which listed models serve remains dynamic + quota/plan/version/provider
+  credit + model type + context; no invented keys; no secrets. **Catalog counts are snapshots, not promises.**
+- **OmniRoute generated `agentSkills`:** **46 total** incl. `ponytail`; **23/23 + 21/21 + 1/1** generated coverage;
+  **totalSkills=45** + external; all **46** synced + custom `omniroute`; OmniRoute server `dist/skills` historical verified;
+  no runtime `omniroute skills` marketplace/skillssh additions; generated source `GET /api/agent-skills/<id>/raw`.
+- **Claude Code plugins + skills:** `~/.claude/skills` **911 `SKILL.md` + plugin dir = 912**; **47 + 864**;
+  repo `ComposioHQ/awesome-claude-skills`, commit `be2a406907dbc61b73e6827ded415c96139d13a2`, **28 + 4 + 832**;
+  **no invalid, no duplicates, no name collisions, no pre-existing overwrites**; supporting files retained; no repo hooks/MCPs;
+  `connect-apps-plugin`, `connect-apps@skills-dir`, `/connect-apps:setup`, `engineering-skills`, `cc-plugin-*`; **Composio key not supplied**;
+  `connect-apps` separate; **no OmniRoute Claude plugin**; **no OmniRoute server/CLI plugin**; OpenCode plugins not Claude Code.
+- **MCP + agents:** `omniroute`, `omniroute_get_health`, `omniroute_tool_search`, **110**, `mcpServers` only `omniroute`;
+  `~/.mcp.json` no `connect-apps`; **110 full `tools/list` vs 45 registry**; MCP protocol `2025-03-26`; streamable-http;
+  `GET /api/mcp/status.scopesEnforced=false` currently; `~/.claude/agents/omniroute.md`, `claude --agent omniroute`, `omniroute` skill + mirrors;
+  no `mcpServers` in shared `settings.json`; no other app keys; no `settings.local.json`. **MCP + A2A + webhooks** accurate;
+  `connect-apps` not extra MCP.
+- **A2A:** `a2aEnabled`, online, **OmniRoute AI Gateway**, **6**, `smart-routing`, `quota-management`, `provider-discovery`,
+  `cost-analysis`, `health-report`, `list-capabilities`, `message/send`, `message/stream`, `tasks/get`, `tasks/cancel`,
+  `SendMessage`, `SendStreamingMessage`, **`pushNotifications=false`**; no push config; real `message/send`; webhooks separate + no new receiver.
+- **Compression:** `enabled`, `standard`, `preserveSystemPrompt`, stacked RTK→Caveman, `X-OmniRoute-Compression`,
+  `X-OmniRoute-Combo-Trace`, `X-OmniRoute-Cache`, `x-omniroute-compression`, `x-omniroute-context-window`, 12, `PUT`, `PATCH`→405;
+  no config change. **Radar** no key added. **Claude wiring** corrections: `CLAUDE_CODE_AUTO_COMPACT_WINDOW`, `autoCompactWindow`,
+  `permissions.defaultMode`, shell persistence, `GITHUB_PERSONAL_ACCESS_TOKEN`, `unrecognized_model`, `mcpServers`, `modelPicker`,
+  `mcp login`, `Stop` hooks, `Fable`, `SUBAGENT`, `ANTHROPIC_API_KEY`, `MCP_*`, `mcpServers` locations, generated profiles.
+- **Validation commands to run after syncing on a new PC:** `omniroute doctor`, `claude plugin validate`, `claude mcp list`,
+  `claude plugin list`, `claude mcp get`, `claude --print …`, `opencode mcp list`, `codex mcp list`, `omniroute mcp`, `omniroute a2a`,
+  `python3 sync_omniroute_agent_skills.py`, `GET /api/agent-skills/coverage`, `GET /api/mcp/tools`, MCP `tools/list`,
+  `POST /api/mcp/stream tools/call`, `GET /api/combos`, `PUT /api/combos/<id>` **only when intentionally rebuilding**, combo backup +
+  restore, `git diff`, `git diff --check`, JSON parse, Python `py_compile`, Markdown relative-link check, secret scan.
+- **Do not** print keys/tokens/cookies/`STORAGE_ENCRYPTION_KEY`; read secrets in-shell; don't regenerate `STORAGE_ENCRYPTION_KEY`;
+  full migration requires matching key + `storage.sqlite` + `oauth/` + `.api-key.txt` + `.admin-password.txt` + backups;
+  don't overwrite hooks; don't touch `/usr/lib/node_modules/omniroute` without explicit reversible approval; re-apply patches after update;
+  don't run `rebuild_combo.py` just to update docs; don't disable user plugins/skills/MCPs; no marketplace/skillssh without approval;
+  `connect-apps`, paid credits, OAuth, Datadog, Telegram, Discord, Laravel, Freebuff server version, provider quota need user input.
